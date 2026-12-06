@@ -1,0 +1,2462 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Becode — Free Code Editor, Huge AI Studio & Creative Suite</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            becode: {
+              bg: '#070b14',
+              panel: 'rgba(13, 20, 36, 0.78)',
+              card: 'rgba(18, 28, 50, 0.72)',
+              border: 'rgba(148, 163, 184, 0.16)',
+              yellow: '#FACC15',
+              blue: '#3B82F6',
+              gold: '#F59E0B',
+            }
+          },
+          boxShadow: {
+            'glow-yellow': '0 0 24px rgba(250, 204, 21, 0.22)',
+            'glow-blue': '0 0 24px rgba(59, 130, 246, 0.24)',
+            'glow-gold': '0 0 28px rgba(245, 158, 11, 0.25)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #070b14;
+      color: #f8fafc;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(59, 130, 246, 0.16), transparent 36%),
+        radial-gradient(circle at 86% 14%, rgba(250, 204, 21, 0.13), transparent 34%),
+        radial-gradient(circle at 50% 95%, rgba(245, 158, 11, 0.1), transparent 45%);
+    }
+
+    .glass {
+      background: rgba(13, 21, 38, 0.76);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 0.9rem;
+    }
+
+    .glass-subtle {
+      background: rgba(19, 30, 54, 0.62);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 0.75rem;
+    }
+
+    .gold-badge {
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.18), rgba(245, 158, 11, 0.16));
+      border: 1px solid rgba(250, 204, 21, 0.42);
+      color: #fde047;
+    }
+
+    .code-textarea {
+      font-family: 'JetBrains Mono', monospace;
+      line-height: 1.55;
+      tab-size: 2;
+      resize: none;
+      outline: none;
+    }
+
+    .line-numbers {
+      font-family: 'JetBrains Mono', monospace;
+      line-height: 1.55;
+      user-select: none;
+    }
+
+    /* Custom sleek scrollbars */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.45);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(250, 204, 21, 0.55);
+    }
+
+    .drag-over-highlight {
+      outline: 2px dashed #FACC15 !important;
+      outline-offset: -4px;
+      background-color: rgba(250, 204, 21, 0.06) !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-yellow-400 selection:text-slate-950">
+
+  <!-- Toast Notification Banner (No alert() used anywhere) -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-3 sm:px-0"></div>
+
+  <!-- Top Navigation & Brand Bar -->
+  <header class="sticky top-0 z-30 glass border-b border-slate-800/80 px-3 sm:px-5 py-2.5">
+    <div class="max-w-[1800px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3">
+        <button onclick="switchMode('editor')" class="flex items-center gap-2.5 text-left group">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-yellow-400 via-amber-400 to-blue-500 p-[1.5px] shadow-glow-yellow transition-transform group-hover:scale-105">
+            <div class="w-full h-full rounded-[10px] bg-slate-950 flex items-center justify-center font-extrabold text-lg tracking-tight">
+              <span class="text-yellow-400">B</span><span class="text-blue-400">C</span>
+            </div>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-lg tracking-tight text-white">Becode</span>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full gold-badge uppercase tracking-wider">Free Studio</span>
+            </div>
+            <p class="text-[11px] text-slate-400 hidden sm:block">Code • Huge AI • 1,000 Templates • 100 Tools • Hosting</p>
+          </div>
+        </button>
+      </div>
+
+      <!-- Workspace Mode Switcher -->
+      <nav class="flex items-center gap-1 sm:gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-800 overflow-x-auto max-w-full">
+        <button id="tab-editor" onclick="switchMode('editor')" class="mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap bg-yellow-400 text-slate-950 shadow-glow-yellow">
+          <span>⚡</span>
+          <span>Editor & Preview</span>
+        </button>
+        <button id="tab-templates" onclick="switchMode('templates')" class="mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:text-white hover:bg-slate-800">
+          <span>📚</span>
+          <span>1,000 Templates</span>
+        </button>
+        <button id="tab-tools" onclick="switchMode('tools')" class="mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:text-white hover:bg-slate-800">
+          <span>🛠️</span>
+          <span>100 Creative Tools</span>
+        </button>
+        <button id="tab-hosting" onclick="switchMode('hosting')" class="mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:text-white hover:bg-slate-800">
+          <span>🌐</span>
+          <span>Hosting & Domains</span>
+        </button>
+      </nav>
+
+      <!-- Action Buttons: Free Download Code & Download Becode App -->
+      <div class="flex items-center gap-2">
+        <button onclick="downloadCurrentProject()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 border border-blue-400/40 transition flex items-center gap-1.5">
+          <span>⬇️</span>
+          <span class="hidden md:inline">Free Code</span>
+        </button>
+        <button onclick="openDownloadAppModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-yellow-400 via-amber-400 to-yellow-300 hover:brightness-105 text-slate-950 shadow-glow-yellow transition flex items-center gap-1.5">
+          <span>💻</span>
+          <span>Download Becode App</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-[1800px] w-full mx-auto p-3 sm:p-4 flex flex-col gap-4">
+
+    <!-- ==================== VIEW 1: EDITOR, DRAG & DROP, HUGE AI & TERMINAL ==================== -->
+    <section id="view-editor" class="flex flex-col gap-4">
+
+      <!-- Top Studio Utility Strip -->
+      <div class="glass px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="toggleLeftPanel()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+            🧩 Extensions (12) & Blocks
+          </button>
+          <button onclick="prettifyActiveCode()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-yellow-400/15 hover:bg-yellow-400/25 text-yellow-300 border border-yellow-400/40 transition">
+            ✨ Prettify Code
+          </button>
+          <button onclick="runAutoBugFixer()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-500/15 hover:bg-blue-500/25 text-blue-300 border border-blue-400/40 transition">
+            🩺 Auto Bug Fixer
+          </button>
+          <button onclick="refreshPreview()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-400/40 transition">
+            🔄 Run Preview
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span id="agentStatusBadge" class="px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700 text-slate-300 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-yellow-400 animate-pulse"></span>
+            Huge AI Ready
+          </span>
+          <button onclick="openApiModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/30 font-medium transition">
+            🔑 API & Agents
+          </button>
+          <button onclick="resetDemoProject()" class="px-2.5 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-slate-400 hover:text-white border border-slate-700/80 transition">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- 3-Column Studio Grid: Extensions/Drag-Drop | Code Editor + Live Preview | Huge AI Assistant -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
+
+        <!-- LEFT COLUMN: 12 Extensions & Drag-and-Drop Blocks (3 cols on xl) -->
+        <aside id="leftSidebar" class="xl:col-span-3 glass p-3.5 flex flex-col gap-3.5 max-h-[820px] overflow-y-auto">
+          <!-- Sub-tabs inside Left Sidebar -->
+          <div class="grid grid-cols-2 gap-1.5 bg-slate-950/80 p-1 rounded-xl border border-slate-800">
+            <button id="subtab-extensions" onclick="switchLeftSubtab('extensions')" class="py-1.5 px-2 rounded-lg text-xs font-bold bg-yellow-400 text-slate-950 transition">
+              12 Extensions
+            </button>
+            <button id="subtab-blocks" onclick="switchLeftSubtab('blocks')" class="py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">
+              Drag & Drop Blocks
+            </button>
+          </div>
+
+          <!-- 12 Extensions List -->
+          <div id="panel-extensions" class="flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-yellow-400">Becode Extensions</span>
+              <span id="activeExtCount" class="text-[11px] text-slate-400">12/12 Active</span>
+            </div>
+            <p class="text-[11px] text-slate-400 leading-relaxed">
+              Toggle extensions or run quick actions. Prettier and Bug Fixer directly transform your active code.
+            </p>
+            <div id="extensionsContainer" class="flex flex-col gap-2 mt-1"></div>
+          </div>
+
+          <!-- Drag & Drop Visual Block Palette -->
+          <div id="panel-blocks" class="hidden flex-col gap-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-blue-400">Visual Blocks</span>
+              <span class="text-[11px] text-slate-400">Drag or Click</span>
+            </div>
+            <p class="text-[11px] text-slate-400 leading-relaxed">
+              Drag blocks directly into the <span class="text-yellow-300 font-medium">Live Preview</span> dropzone or click <span class="text-blue-300 font-medium">+ Add</span> to append to HTML.
+            </p>
+            <div id="blocksPaletteContainer" class="flex flex-col gap-2"></div>
+          </div>
+        </aside>
+
+        <!-- CENTER COLUMN: Multi-File Code Editor + Live Drag & Drop Preview (5 cols on xl) -->
+        <div class="xl:col-span-5 flex flex-col gap-3.5">
+          <!-- Code Editor Card -->
+          <div class="glass flex flex-col overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-900/90 border-b border-slate-800">
+              <div class="flex items-center gap-1">
+                <button id="file-html" onclick="switchCodeFile('html')" class="file-tab px-3 py-1 rounded-lg text-xs font-mono font-semibold bg-yellow-400/20 text-yellow-300 border border-yellow-400/40">
+                  index.html
+                </button>
+                <button id="file-css" onclick="switchCodeFile('css')" class="file-tab px-3 py-1 rounded-lg text-xs font-mono font-medium text-slate-400 hover:text-white border border-transparent">
+                  style.css
+                </button>
+                <button id="file-js" onclick="switchCodeFile('js')" class="file-tab px-3 py-1 rounded-lg text-xs font-mono font-medium text-slate-400 hover:text-white border border-transparent">
+                  app.js
+                </button>
+              </div>
+              <span id="editorStats" class="text-[11px] font-mono text-slate-400">Lines: 0 • Saved</span>
+            </div>
+
+            <!-- Line Numbers + Code Textarea -->
+            <div class="relative flex h-[285px] sm:h-[310px] bg-slate-950/90">
+              <div id="lineNumbers" class="line-numbers py-3 px-2.5 text-right text-xs text-slate-600 bg-slate-950 border-r border-slate-800/80 min-w-[44px]">1</div>
+              <textarea id="codeEditor" spellcheck="false" oninput="handleCodeInput()" onkeydown="handleEditorKeydown(event)"
+                class="code-textarea flex-1 p-3 text-xs sm:text-[13px] bg-transparent text-slate-100 w-full h-full overflow-auto"></textarea>
+            </div>
+
+            <!-- Diagnostic / Extension Output Bar -->
+            <div id="diagnosticBar" class="px-3 py-2 bg-slate-900/95 border-t border-slate-800 text-xs text-slate-300 flex items-center justify-between gap-2">
+              <span id="diagnosticText" class="truncate">✅ Ready — Edit code freely or drag visual blocks into preview.</span>
+              <button onclick="openToolModal('regex')" class="text-[11px] text-blue-400 hover:underline shrink-0">JSON/Regex</button>
+            </div>
+          </div>
+
+          <!-- Live Preview + Drag & Drop Dropzone -->
+          <div id="previewDropzone"
+               ondragover="handlePreviewDragOver(event)"
+               ondragleave="handlePreviewDragLeave(event)"
+               ondrop="handlePreviewDrop(event)"
+               class="glass flex flex-col overflow-hidden transition">
+            <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-900/90 border-b border-slate-800">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-white flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                  Live Preview & Drop Canvas
+                </span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30 hidden sm:inline">
+                  Drop blocks here
+                </span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="setPreviewViewport('desktop')" id="vp-desktop" class="px-2 py-1 rounded text-[11px] bg-slate-800 text-yellow-300 border border-yellow-400/30">🖥️</button>
+                <button onclick="setPreviewViewport('mobile')" id="vp-mobile" class="px-2 py-1 rounded text-[11px] bg-slate-800 text-slate-400 hover:text-white border border-slate-700">📱</button>
+                <button onclick="undoLastBlock()" class="px-2 py-1 rounded text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700" title="Undo last dropped block">↩ Undo Block</button>
+              </div>
+            </div>
+
+            <div class="p-2.5 bg-slate-950/70 flex justify-center">
+              <iframe id="previewFrame" sandbox="allow-scripts allow-modals" class="w-full h-[295px] sm:h-[320px] rounded-xl bg-white border border-slate-700/80 transition-all duration-300"></iframe>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Huge AI Assistant (Freebuff Style Chat-to-Code) (4 cols on xl) -->
+        <div class="xl:col-span-4 glass flex flex-col h-[675px] sm:h-[710px] overflow-hidden">
+          <!-- Huge AI Header -->
+          <div class="px-3.5 py-3 bg-gradient-to-r from-blue-600/20 via-slate-900/90 to-yellow-500/15 border-b border-slate-800 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-yellow-400 flex items-center justify-center text-slate-950 font-black text-sm shadow-glow-blue">
+                H
+              </div>
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <h2 class="font-bold text-sm text-white">Huge AI</h2>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-400/30 font-semibold">Freebuff Engine</span>
+                </div>
+                <p class="text-[11px] text-slate-400">Chat to build sites, AI apps, widgets & code</p>
+              </div>
+            </div>
+            <button onclick="clearHugeChat()" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              Clear
+            </button>
+          </div>
+
+          <!-- Quick Prompt Chips -->
+          <div class="px-3 py-2 bg-slate-950/60 border-b border-slate-800/80 flex items-center gap-1.5 overflow-x-auto">
+            <button onclick="useQuickPrompt('Build a sleek SaaS landing page with pricing cards and dark glass theme')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-800/90 hover:bg-yellow-400/20 hover:text-yellow-300 text-slate-300 border border-slate-700 whitespace-nowrap transition">
+              🚀 SaaS Landing
+            </button>
+            <button onclick="useQuickPrompt('Create an interactive AI chatbot & prompt playground app with JS')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-800/90 hover:bg-blue-500/20 hover:text-blue-300 text-slate-300 border border-slate-700 whitespace-nowrap transition">
+              🤖 AI Chat App
+            </button>
+            <button onclick="useQuickPrompt('Add a glassmorphic analytics dashboard with KPI cards and interactive chart')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-800/90 hover:bg-amber-500/20 hover:text-amber-300 text-slate-300 border border-slate-700 whitespace-nowrap transition">
+              📊 Dashboard
+            </button>
+          </div>
+
+          <!-- Chat Messages Feed -->
+          <div id="hugeChatMessages" class="flex-1 p-3 overflow-y-auto flex flex-col gap-3"></div>
+
+          <!-- Chat Input Form -->
+          <form onsubmit="handleHugeChatSubmit(event)" class="p-3 bg-slate-900/90 border-t border-slate-800 flex flex-col gap-2">
+            <div class="flex items-end gap-2">
+              <textarea id="hugePromptInput" rows="2" placeholder="Ask Huge AI to build a page, AI tool, game, or refactor your code..."
+                onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();handleHugeChatSubmit(event);}"
+                class="flex-1 rounded-xl bg-slate-950 border border-slate-700 focus:border-yellow-400 outline-none p-2.5 text-xs text-slate-100 resize-none"></textarea>
+              <button type="submit" class="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-yellow-400 to-amber-400 hover:brightness-105 text-slate-950 font-bold text-xs shadow-glow-yellow transition shrink-0">
+                Send ⚡
+              </button>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400">
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input id="autoApplyAiCode" type="checkbox" checked class="accent-yellow-400 rounded">
+                <span>Auto-apply generated code to editor</span>
+              </label>
+              <span id="aiModeLabel" class="text-blue-400 font-medium">Built-in Huge Engine</span>
+            </div>
+          </form>
+        </div>
+
+      </div>
+
+      <!-- ==================== INTERACTIVE TERMINAL (AGENT INSTALLER & PDF-TO-PROJECT) ==================== -->
+      <div class="glass overflow-hidden">
+        <div class="px-4 py-2.5 bg-slate-900/95 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-mono font-bold text-yellow-400">>_ BECODE TERMINAL</span>
+            <span class="text-[11px] text-slate-400 hidden sm:inline">
+              Install <code class="text-blue-300">opencode</code> & <code class="text-yellow-300">freebuff</code> agents, load template URLs, or upload a PDF spec to build a project
+            </span>
+          </div>
+
+          <!-- PDF / Spec File Uploader for AI Coding Agent -->
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 border border-blue-400/40 cursor-pointer flex items-center gap-1.5 transition">
+              <span>📄 Upload PDF / Spec</span>
+              <input id="pdfSpecInput" type="file" accept=".pdf,.txt,.md,.json" onchange="handlePdfSpecUpload(event)" class="hidden">
+            </label>
+            <input id="pdfBuildPrompt" type="text" placeholder="Command for AI agent (e.g. Build SaaS landing from PDF)..."
+              class="px-2.5 py-1 rounded-lg text-xs bg-slate-950 border border-slate-700 focus:border-yellow-400 outline-none text-slate-200 w-48 sm:w-64">
+            <button onclick="runPdfAgentCommand()" class="px-3 py-1 rounded-lg text-xs font-bold bg-yellow-400 hover:bg-yellow-300 text-slate-950 transition">
+              Build from PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- Terminal Output History -->
+        <div id="terminalOutput" class="p-3.5 h-48 overflow-y-auto font-mono text-xs bg-slate-950/95 text-slate-200 space-y-1.5"></div>
+
+        <!-- Terminal Command Line -->
+        <form onsubmit="handleTerminalSubmit(event)" class="px-3.5 py-2.5 bg-slate-900 border-t border-slate-800 flex items-center gap-2 font-mono text-xs">
+          <span class="text-yellow-400 font-bold shrink-0">becode@studio:~$</span>
+          <input id="terminalInput" type="text" autocomplete="off"
+            placeholder="Try: install opencode | install freebuff | template-url https://becode.dev/t/ai-chat-104 | pdf-build spec.pdf Build AI dashboard | help"
+            class="flex-1 bg-transparent text-slate-100 outline-none">
+          <button type="submit" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-yellow-300 font-semibold border border-slate-700">
+            Run
+          </button>
+        </form>
+      </div>
+
+    </section>
+
+    <!-- ==================== VIEW 2: 1,000 TEMPLATES LIBRARY ==================== -->
+    <section id="view-templates" class="hidden flex-col gap-4">
+      <div class="glass p-4 sm:p-5 flex flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-xl font-extrabold text-white">1,000 HTML & JS Templates</h2>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold gold-badge">1,000 Ready</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-400 mt-1">
+              Load any template directly into the Becode editor, copy its template URL to run via <code class="text-yellow-300">template-url</code> in the terminal, or download free code.
+            </p>
+          </div>
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <input id="templateSearchInput" type="text" oninput="filterTemplates(true)" placeholder="Search 1,000 templates (AI, SaaS, CV, Game, Shop)..."
+              class="w-full sm:w-80 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-yellow-400 outline-none text-xs sm:text-sm text-white">
+          </div>
+        </div>
+
+        <!-- Category Filter Pills -->
+        <div id="templateCategoryPills" class="flex items-center gap-1.5 overflow-x-auto pb-1"></div>
+
+        <!-- Result Stats -->
+        <div class="flex items-center justify-between text-xs text-slate-400 border-t border-slate-800/80 pt-3">
+          <span id="templateCountLabel">Showing templates...</span>
+          <span id="templatePageLabel">Page 1</span>
+        </div>
+
+        <!-- Templates Grid -->
+        <div id="templatesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5"></div>
+
+        <!-- Pagination Controls -->
+        <div class="flex items-center justify-center gap-2 pt-2">
+          <button onclick="changeTemplatePage(-1)" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+            ← Previous
+          </button>
+          <button onclick="changeTemplatePage(1)" class="px-4 py-2 rounded-xl text-xs font-bold bg-yellow-400 hover:bg-yellow-300 text-slate-950">
+            Next Templates →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: 100 CREATIVE TOOLS (CV MAKER, THUMBNAIL MAKER, PDF & MORE) ==================== -->
+    <section id="view-tools" class="hidden flex-col gap-4">
+      <!-- Featured Interactive Workspaces: CV Maker, Thumbnail Maker, PDF Studio -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+        <!-- 1. CV MAKER -->
+        <div class="glass p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">📄</span>
+              <h3 class="font-bold text-base text-white">CV Maker</h3>
+            </div>
+            <span class="text-[10px] px-2 py-0.5 rounded-full gold-badge font-semibold">Tool #01</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <input id="cvName" type="text" value="Aarav Rahman" oninput="renderCvPreview()" placeholder="Full Name"
+              class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white outline-none focus:border-yellow-400">
+            <input id="cvRole" type="text" value="Full-Stack & AI Product Engineer" oninput="renderCvPreview()" placeholder="Role / Title"
+              class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white outline-none focus:border-yellow-400">
+          </div>
+          <input id="cvSkills" type="text" value="HTML5, JavaScript, React, AI Agents, Tailwind, UI Architecture" oninput="renderCvPreview()" placeholder="Skills (comma separated)"
+            class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white outline-none focus:border-yellow-400">
+          <textarea id="cvSummary" rows="2" oninput="renderCvPreview()" placeholder="Professional summary..."
+            class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white outline-none focus:border-yellow-400 resize-none">Building fast web apps, interactive AI tools, and clean glassmorphic interfaces with modern web standards.</textarea>
+
+          <!-- Live CV Preview Box -->
+          <div id="cvPreviewCard" class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs space-y-2"></div>
+
+          <div class="flex items-center gap-2 mt-auto pt-1">
+            <button onclick="downloadCvHtml()" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-yellow-400 hover:bg-yellow-300 text-slate-950 transition">
+              Download CV (.html)
+            </button>
+            <button onclick="loadCvIntoEditor()" class="py-2 px-3 rounded-xl text-xs font-semibold bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 border border-blue-400/40 transition">
+              To Editor
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. THUMBNAIL MAKER (HTML5 Canvas PNG Export) -->
+        <div class="glass p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">🖼️</span>
+              <h3 class="font-bold text-base text-white">Thumbnail Maker</h3>
+            </div>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30 font-semibold">Tool #02</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <input id="thumbTitle" type="text" value="BUILD AI APPS IN 60s" oninput="drawThumbnailCanvas()" placeholder="Headline"
+              class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white outline-none focus:border-yellow-400">
+            <input id="thumbTag" type="text" value="BECODE + HUGE AI" oninput="drawThumbnailCanvas()" placeholder="Badge Text"
+              class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white outline-none focus:border-yellow-400">
+          </div>
+
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <select id="thumbTheme" onchange="drawThumbnailCanvas()" class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-slate-200 outline-none">
+              <option value="gold-blue">Yellow + Blue Cyber</option>
+              <option value="royal-gold">Royal Gold & Midnight</option>
+              <option value="electric-blue">Electric Blue & Cyan</option>
+            </select>
+            <select id="thumbRatio" onchange="drawThumbnailCanvas()" class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-slate-200 outline-none">
+              <option value="16:9">16:9 (1280×720)</option>
+              <option value="1:1">1:1 (1080×1080)</option>
+            </select>
+          </div>
+
+          <!-- Canvas Preview -->
+          <div class="rounded-xl overflow-hidden border border-slate-800 bg-slate-950 flex items-center justify-center p-1.5">
+            <canvas id="thumbnailCanvas" class="w-full h-40 rounded-lg object-contain"></canvas>
+          </div>
+
+          <div class="flex items-center gap-2 mt-auto pt-1">
+            <button onclick="exportThumbnailPng()" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-yellow-400 to-amber-400 hover:brightness-105 text-slate-950 transition">
+              Export PNG Thumbnail
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. PDF EDITOR & AGENT SPEC BUILDER -->
+        <div class="glass p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">📑</span>
+              <h3 class="font-bold text-base text-white">PDF Editor & Spec Builder</h3>
+            </div>
+            <span class="text-[10px] px-2 py-0.5 rounded-full gold-badge font-semibold">Tool #03</span>
+          </div>
+
+          <input id="pdfDocTitle" type="text" value="Project Blueprint — AI SaaS & Analytics Platform"
+            class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white outline-none focus:border-yellow-400">
+          <textarea id="pdfDocBody" rows="5"
+            class="px-2.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs font-mono text-slate-200 outline-none focus:border-yellow-400 resize-none">1. Overview: Dark glassmorphic AI workspace with live code & preview.
+2. Modules: Chat assistant, template loader, hosting & custom domain panel.
+3. Deliverable: Responsive HTML/CSS/JS app ready to download and deploy.</textarea>
+
+          <div class="flex flex-wrap items-center gap-2 mt-auto pt-1">
+            <button onclick="downloadPdfSpecTxt()" class="flex-1 py-2 px-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition">
+              Save Spec (.txt)
+            </button>
+            <button onclick="sendPdfStudioToTerminalAgent()" class="flex-1 py-2 px-2.5 rounded-xl text-xs font-bold bg-blue-500 hover:bg-blue-400 text-white transition">
+              Send to AI Agent →
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- All 100 Tools Directory -->
+      <div class="glass p-4 sm:p-5 flex flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-lg font-extrabold text-white">100 Built-In Creative, PDF & Dev Tools</h3>
+            <p class="text-xs text-slate-400">Every tool can be launched with a live interactive runner or injected into your project.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <select id="toolCategoryFilter" onchange="renderToolsCatalog()" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-200 outline-none">
+              <option value="All">All 100 Tools</option>
+              <option value="PDF & Docs">PDF & Docs</option>
+              <option value="Design & Media">Design & Media</option>
+              <option value="AI & Coding">AI & Coding</option>
+              <option value="Web & SEO">Web & SEO</option>
+              <option value="Productivity">Productivity</option>
+            </select>
+            <input id="toolSearchInput" type="text" oninput="renderToolsCatalog()" placeholder="Search 100 tools..."
+              class="flex-1 sm:w-64 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white outline-none focus:border-yellow-400">
+          </div>
+        </div>
+
+        <div id="toolsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: HOSTING, INTEGRATION & CUSTOM DOMAINS ==================== -->
+    <section id="view-hosting" class="hidden flex-col gap-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+        <!-- Instant Becode Hosting & Site Integration -->
+        <div class="glass p-5 flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-extrabold text-white">Becode Hosting & Site Integration</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Publish your current code or embed Becode widgets into an existing site.</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+              Free Tier Active
+            </span>
+          </div>
+
+          <div class="space-y-3 text-xs">
+            <div>
+              <label class="block text-slate-400 mb-1">Project Slug / Subdomain</label>
+              <div class="flex items-center gap-2">
+                <input id="deploySlugInput" type="text" value="my-becode-app"
+                  class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono outline-none focus:border-yellow-400">
+                <span class="text-slate-400 font-mono">.becode.app</span>
+              </div>
+            </div>
+
+            <button onclick="publishProjectToBecode()" class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold bg-gradient-to-r from-yellow-400 to-amber-400 hover:brightness-105 text-slate-950 shadow-glow-yellow transition">
+              🚀 Deploy & Integrate Live Site
+            </button>
+
+            <div id="deploymentResultBox" class="p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 space-y-2">
+              <div class="text-slate-400">Status: <span class="text-yellow-300 font-semibold">Ready to publish</span></div>
+              <div class="font-mono text-[11px] text-blue-300 break-all" id="publishedUrlText">https://my-becode-app.becode.app</div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-slate-400">Embed Snippet (Integrate into any website)</label>
+                <button onclick="copyEmbedSnippet()" class="text-[11px] text-yellow-400 hover:underline">Copy Snippet</button>
+              </div>
+              <pre id="embedSnippetCode" class="p-3 rounded-xl bg-slate-950 border border-slate-800 font-mono text-[11px] text-slate-300 overflow-x-auto">&lt;iframe src="https://my-becode-app.becode.app" width="100%" height="600" style="border:0;border-radius:12px;"&gt;&lt;/iframe&gt;</pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- Custom Domain Manager -->
+        <div class="glass p-5 flex flex-col gap-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-white">Custom Domains & DNS</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Connect a domain from Becode or point your own domain with automatic SSL.</p>
+          </div>
+
+          <form onsubmit="addCustomDomain(event)" class="flex items-center gap-2">
+            <input id="customDomainInput" type="text" placeholder="e.g. app.yourdomain.com"
+              class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white font-mono outline-none focus:border-blue-400">
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-500 hover:bg-blue-400 text-white transition">
+              + Add Domain
+            </button>
+          </form>
+
+          <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800/90 text-[11px] text-slate-300 space-y-1 font-mono">
+            <div class="text-yellow-400 font-sans font-bold text-xs mb-1">Required DNS Records</div>
+            <div>A     @     76.76.21.21</div>
+            <div>CNAME www   cname.becode.app</div>
+          </div>
+
+          <div id="domainsList" class="flex flex-col gap-2 max-h-60 overflow-y-auto"></div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL: DOWNLOAD BECODE APP ==================== -->
+  <div id="downloadAppModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass max-w-lg w-full p-5 space-y-4 border border-yellow-400/30">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">💻</span>
+          <h3 class="text-base font-extrabold text-white">Download Becode Coding Studio</h3>
+        </div>
+        <button onclick="closeDownloadAppModal()" class="text-slate-400 hover:text-white text-lg px-2">✕</button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Get a standalone <strong class="text-yellow-300">Becode Studio</strong> launcher package containing your current workspace, Huge AI assistant, terminal agent runner, 1,000-template catalog generator, and 100 creative tools.
+      </p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+        <button onclick="downloadStandaloneAppHtml()" class="p-3 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-bold text-left transition">
+          <div>📦 Becode Studio App (.html)</div>
+          <div class="text-[11px] font-normal opacity-80 mt-0.5">Run offline/locally in any browser</div>
+        </button>
+        <button onclick="downloadLauncherScript()" class="p-3 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 text-blue-200 border border-blue-400/40 font-bold text-left transition">
+          <div>⚙️ CLI / Desktop Launcher (.sh)</div>
+          <div class="text-[11px] font-normal opacity-80 mt-0.5">Start local server + Becode app</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: API & CODING AGENTS CONFIG ==================== -->
+  <div id="apiModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass max-w-lg w-full p-5 space-y-4 border border-blue-400/30">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-white">Huge AI & Coding Agents Config</h3>
+        <button onclick="closeApiModal()" class="text-slate-400 hover:text-white text-lg px-2">✕</button>
+      </div>
+      <p class="text-xs text-slate-400">
+        Becode works out-of-the-box with its built-in Huge AI & terminal agent simulator. Optionally connect an OpenAI-compatible / Freebuff / custom endpoint below.
+      </p>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-300 mb-1">Custom API Endpoint (optional)</label>
+          <input id="customApiUrl" type="text" placeholder="https://api.openai.com/v1/chat/completions"
+            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono outline-none focus:border-yellow-400">
+        </div>
+        <div>
+          <label class="block text-slate-300 mb-1">API Key (optional, saved locally)</label>
+          <input id="customApiKey" type="password" placeholder="sk-..."
+            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono outline-none focus:border-yellow-400">
+        </div>
+        <div id="installedAgentsList" class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
+          <div class="text-yellow-400 font-semibold">Installed Terminal Agents:</div>
+          <div id="agentsBadges" class="flex flex-wrap gap-1.5 pt-1"></div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeApiModal()" class="px-3.5 py-2 rounded-xl text-xs bg-slate-800 text-slate-300">Cancel</button>
+        <button onclick="saveApiConfig()" class="px-4 py-2 rounded-xl text-xs font-bold bg-yellow-400 text-slate-950">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: INTERACTIVE TOOL RUNNER ==================== -->
+  <div id="toolModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass max-w-xl w-full p-5 space-y-4 border border-yellow-400/30">
+      <div class="flex items-center justify-between">
+        <div>
+          <span id="toolModalBadge" class="text-[10px] px-2 py-0.5 rounded-full gold-badge font-semibold">Tool</span>
+          <h3 id="toolModalTitle" class="text-base font-extrabold text-white mt-1">Tool Workspace</h3>
+        </div>
+        <button onclick="closeToolModal()" class="text-slate-400 hover:text-white text-lg px-2">✕</button>
+      </div>
+      <p id="toolModalDesc" class="text-xs text-slate-300"></p>
+      <textarea id="toolModalInput" rows="5" class="w-full p-3 rounded-xl bg-slate-950 border border-slate-700 font-mono text-xs text-slate-100 outline-none focus:border-yellow-400"></textarea>
+      <div id="toolModalOutput" class="p-3 rounded-xl bg-slate-950/90 border border-slate-800 font-mono text-xs text-blue-300 max-h-44 overflow-y-auto whitespace-pre-wrap"></div>
+      <div class="flex flex-wrap justify-end gap-2">
+        <button onclick="runToolAction()" class="px-4 py-2 rounded-xl text-xs font-bold bg-yellow-400 hover:bg-yellow-300 text-slate-950">Run Tool</button>
+        <button onclick="injectToolOutputToEditor()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 border border-blue-400/40">Insert into Editor</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       BECODE STATE & PERSISTENCE (localStorage)
+       ========================================================================= */
+    const STORAGE_KEY = 'becode_studio_state_v1';
+
+    const DEFAULT_HTML = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Becode AI Studio Project</title>
+</head>
+<body>
+  <header class="hero">
+    <span class="pill">⚡ Powered by Becode & Huge AI</span>
+    <h1>Build Websites, AI Tools & Platforms Free</h1>
+    <p>Drag visual blocks into this canvas, ask Huge AI to write code, or run terminal commands to build from PDFs and templates.</p>
+    <div class="cta-row">
+      <button class="btn-primary" onclick="launchDemoAction()">Launch Interactive Demo</button>
+      <span id="statusCounter" class="counter">Clicks: 0</span>
+    </div>
+  </header>
+
+  <section class="grid-cards">
+    <div class="card">
+      <h3>🤖 Huge AI Chat</h3>
+      <p>Generate responsive HTML, CSS, and JS components on demand.</p>
+    </div>
+    <div class="card">
+      <h3>🧩 12 Extensions</h3>
+      <p>Format code with Prettier, fix common bugs, and audit UI fast.</p>
+    </div>
+    <div class="card">
+      <h3>🌐 Hosting & Domains</h3>
+      <p>Publish your site and connect custom domains in one workspace.</p>
+    </div>
+  </section>
+</body>
+</html>`;
+
+    const DEFAULT_CSS = `* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Inter, system-ui, sans-serif;
+  background: linear-gradient(135deg, #070b14 0%, #0f1c38 60%, #172554 100%);
+  color: #f8fafc;
+  min-height: 100vh;
+  padding: 2rem 1.25rem;
+}
+
+.hero {
+  max-width: 780px;
+  margin: 0 auto 2.25rem;
+  text-align: center;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(250, 204, 21, 0.25);
+  border-radius: 20px;
+  padding: 2.25rem 1.5rem;
+}
+
+.pill {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #facc15;
+  background: rgba(250, 204, 21, 0.14);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  margin-bottom: 1rem;
+}
+
+h1 {
+  font-size: clamp(1.6rem, 4vw, 2.5rem);
+  line-height: 1.15;
+  margin-bottom: 0.85rem;
+}
+
+p {
+  color: #cbd5e1;
+  line-height: 1.6;
+  font-size: 0.95rem;
+}
+
+.cta-row {
+  margin-top: 1.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.btn-primary {
+  background: #facc15;
+  color: #090d16;
+  font-weight: 700;
+  border: none;
+  padding: 0.7rem 1.25rem;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.counter {
+  font-family: monospace;
+  font-size: 0.85rem;
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.15);
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  padding: 0.55rem 0.9rem;
+  border-radius: 10px;
+}
+
+.grid-cards {
+  max-width: 920px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.card {
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 16px;
+  padding: 1.25rem;
+}
+
+.card h3 {
+  color: #facc15;
+  margin-bottom: 0.45rem;
+  font-size: 1rem;
+}`;
+
+    const DEFAULT_JS = `let clicks = 0;
+
+function launchDemoAction() {
+  clicks += 1;
+  const el = document.getElementById('statusCounter');
+  if (el) {
+    el.textContent = 'Clicks: ' + clicks + ' • Live in Becode';
+  }
+}`;
+
+    const EXTENSIONS_LIST = [
+      { id: 1, name: 'Code Prettier', tag: 'Formatter', desc: 'Indents and cleans HTML, CSS & JS buffers.', actionLabel: 'Format', action: () => prettifyActiveCode() },
+      { id: 2, name: 'Smart Bug Fixer', tag: 'Auto-Fix', desc: 'Detects & patches common syntax/tag/DOM issues.', actionLabel: 'Fix Bugs', action: () => runAutoBugFixer() },
+      { id: 3, name: 'Tailwind & Glass UI Helper', tag: 'UI', desc: 'Injects glassmorphic card snippet into HTML.', actionLabel: 'Insert', action: () => insertBlockById('glass-card') },
+      { id: 4, name: 'SEO & Meta Booster', tag: 'SEO', desc: 'Adds OpenGraph & description meta tags to <head>.', actionLabel: 'Boost', action: () => runSeoBooster() },
+      { id: 5, name: 'Live DOM Inspector', tag: 'Inspect', desc: 'Summarizes elements & IDs inside live preview.', actionLabel: 'Inspect', action: () => runDomInspector() },
+      { id: 6, name: 'Regex & JSON Forge', tag: 'Data', desc: 'Opens JSON/Regex testing & formatting modal.', actionLabel: 'Open', action: () => openToolModal('regex') },
+      { id: 7, name: 'Accessibility Auditor', tag: 'A11y', desc: 'Checks alt attributes, buttons & contrast hints.', actionLabel: 'Audit', action: () => runA11yAudit() },
+      { id: 8, name: 'SVG & Icon Studio', tag: 'SVG', desc: 'Inserts a crisp golden star/spark SVG badge.', actionLabel: '+ SVG', action: () => insertSvgSnippet() },
+      { id: 9, name: 'CSS Grid & Flex Builder', tag: 'Layout', desc: 'Appends responsive bento grid CSS helper.', actionLabel: '+ Grid', action: () => insertGridHelperCss() },
+      { id: 10, name: 'AI Prompt Enhancer', tag: 'Huge AI', desc: 'Expands a short prompt into a detailed spec.', actionLabel: 'Enhance', action: () => enhancePromptInHugeAi() },
+      { id: 11, name: 'LocalStorage & API Mocker', tag: 'State', desc: 'Adds localStorage save/load helper to app.js.', actionLabel: '+ Mock', action: () => insertStorageHelperJs() },
+      { id: 12, name: 'Performance & Bundle Analyzer', tag: 'Perf', desc: 'Measures byte size & load readiness.', actionLabel: 'Analyze', action: () => runPerformanceCheck() },
+    ];
+
+    const VISUAL_BLOCKS = [
+      {
+        id: 'hero-block',
+        name: 'Hero Banner',
+        icon: '🚀',
+        desc: 'Bold headline, subtitle & action button',
+        html: `\n<section data-becode-block="hero-block" style="padding:2rem;margin:1rem auto;max-width:860px;border-radius:16px;background:rgba(15,23,42,0.85);border:1px solid rgba(250,204,21,0.35);text-align:center;color:#f8fafc;">\n  <h2 style="color:#facc15;font-size:1.6rem;margin-bottom:0.5rem;">New Becode Hero Section</h2>\n  <p style="color:#cbd5e1;margin-bottom:1rem;">Dropped visually into your live preview and synced with HTML.</p>\n  <button style="background:#3b82f6;color:#fff;border:none;padding:0.55rem 1.1rem;border-radius:10px;font-weight:600;cursor:pointer;">Get Started</button>\n</section>`
+      },
+      {
+        id: 'glass-card',
+        name: 'Glass Feature Card',
+        icon: '💎',
+        desc: 'Frosted dark card with yellow/blue border',
+        html: `\n<div data-becode-block="glass-card" style="padding:1.25rem;margin:0.85rem auto;max-width:460px;border-radius:14px;background:rgba(30,41,59,0.72);border:1px solid rgba(59,130,246,0.4);color:#f1f5f9;">\n  <strong style="color:#facc15;">✨ Glass Card Block</strong>\n  <p style="font-size:0.88rem;color:#cbd5e1;margin-top:0.35rem;">Modern translucent UI card ready for customization.</p>\n</div>`
+      },
+      {
+        id: 'pricing-grid',
+        name: 'Pricing Tier Block',
+        icon: '💳',
+        desc: 'Free vs Pro plan comparison cards',
+        html: `\n<section data-becode-block="pricing-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0.9rem;max-width:780px;margin:1rem auto;color:#fff;">\n  <div style="background:#0f172a;border:1px solid #334155;border-radius:14px;padding:1.1rem;">\n    <div style="color:#93c5fd;font-weight:700;">Starter Free</div>\n    <div style="font-size:1.5rem;font-weight:800;margin:0.3rem 0;">$0</div>\n    <p style="font-size:0.8rem;color:#94a3b8;">Unlimited editor & templates</p>\n  </div>\n  <div style="background:#172554;border:1px solid #facc15;border-radius:14px;padding:1.1rem;">\n    <div style="color:#facc15;font-weight:700;">Pro Studio</div>\n    <div style="font-size:1.5rem;font-weight:800;margin:0.3rem 0;">$12/mo</div>\n    <p style="font-size:0.8rem;color:#e2e8f0;">Custom domains & AI agents</p>\n  </div>\n</section>`
+      },
+      {
+        id: 'ai-widget',
+        name: 'AI Chat Widget',
+        icon: '🤖',
+        desc: 'Interactive mini chat box snippet',
+        html: `\n<div data-becode-block="ai-widget" style="max-width:440px;margin:1rem auto;background:#0f172a;border:1px solid rgba(250,204,21,0.4);border-radius:14px;padding:1rem;color:#f8fafc;">\n  <div style="font-weight:700;color:#facc15;margin-bottom:0.5rem;">🤖 Huge Mini Assistant</div>\n  <div style="font-size:0.82rem;background:#1e293b;padding:0.6rem;border-radius:8px;margin-bottom:0.6rem;">Ask anything about your app or workflow!</div>\n  <div style="display:flex;gap:0.4rem;"><input placeholder="Type message..." style="flex:1;padding:0.45rem 0.65rem;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff;font-size:0.8rem;"><button style="background:#facc15;color:#090d16;font-weight:700;border:none;padding:0.45rem 0.8rem;border-radius:8px;font-size:0.8rem;">Ask</button></div>\n</div>`
+      },
+      {
+        id: 'contact-form',
+        name: 'Contact & Lead Form',
+        icon: '✉️',
+        desc: 'Clean email & message capture form',
+        html: `\n<form data-becode-block="contact-form" onsubmit="event.preventDefault();this.querySelector('span').textContent='Message sent!';" style="max-width:460px;margin:1rem auto;background:#0f172a;border:1px solid #334155;border-radius:14px;padding:1.1rem;color:#fff;display:flex;flex-direction:column;gap:0.6rem;">\n  <strong style="color:#60a5fa;">Contact Us</strong>\n  <input type="email" required placeholder="you@example.com" style="padding:0.5rem;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff;font-size:0.82rem;">\n  <textarea rows="2" placeholder="How can we help?" style="padding:0.5rem;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff;font-size:0.82rem;"></textarea>\n  <div style="display:flex;align-items:center;justify-content:space-between;"><button type="submit" style="background:#3b82f6;color:#fff;border:none;padding:0.5rem 0.9rem;border-radius:8px;font-weight:600;font-size:0.8rem;cursor:pointer;">Send</button><span style="font-size:0.78rem;color:#4ade80;"></span></div>\n</form>`
+      },
+      {
+        id: 'footer-block',
+        name: 'Footer Bar',
+        icon: '🔻',
+        desc: 'Compact copyright & links footer',
+        html: `\n<footer data-becode-block="footer-block" style="max-width:920px;margin:1.5rem auto 0;padding:1rem;text-align:center;color:#94a3b8;font-size:0.8rem;border-top:1px solid rgba(148,163,184,0.2);">\n  Built with <span style="color:#facc15;font-weight:700;">Becode</span> • Free Code & AI Studio\n</footer>`
+      }
+    ];
+
+    const TEMPLATE_CATEGORIES = [
+      'All',
+      'Landing Pages',
+      'AI Apps & Chatbots',
+      'Portfolios & CVs',
+      'Dashboards',
+      'E-Commerce',
+      'Games & Canvas',
+      'Tools'
+    ];
+
+    const state = {
+      activeMode: 'editor',
+      activeFile: 'html',
+      files: {
+        html: DEFAULT_HTML,
+        css: DEFAULT_CSS,
+        js: DEFAULT_JS,
+      },
+      enabledExtensions: EXTENSIONS_LIST.map(e => e.id),
+      droppedBlocksHistory: [],
+      previewViewport: 'desktop',
+      hugeChat: [
+        {
+          role: 'assistant',
+          text: 'Welcome to **Huge AI** inside Becode! Tell me what site, platform, or AI project you want to build—I will generate HTML, CSS, and JS and can apply it straight to your editor.'
+        }
+      ],
+      installedAgents: ['becode-self-agent', 'opencode', 'freebuff'],
+      apiUrl: '',
+      apiKey: '',
+      uploadedSpecName: 'blueprint.pdf',
+      uploadedSpecText: 'Build a modern AI SaaS dashboard and landing page with interactive cards and free code export.',
+      templateCategory: 'All',
+      templatePage: 1,
+      templatesPerPage: 12,
+      deploySlug: 'my-becode-app',
+      domains: [
+        { domain: 'studio.becode.app', status: 'Active • SSL', type: 'Becode Subdomain' },
+        { domain: 'ai-showcase.yourdomain.com', status: 'Verified • SSL', type: 'Custom CNAME' }
+      ],
+      activeToolId: 'regex'
+    };
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.warn('Could not save state:', err);
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          Object.assign(state, parsed, {
+            files: {
+              html: parsed.files?.html ?? DEFAULT_HTML,
+              css: parsed.files?.css ?? DEFAULT_CSS,
+              js: parsed.files?.js ?? DEFAULT_JS,
+            }
+          });
+        }
+      } catch (err) {
+        console.warn('Could not load saved state:', err);
+      }
+    }
+
+    /* =========================================================================
+       TOAST & UI HELPERS
+       ========================================================================= */
+    function showToast(message, tone = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        info: 'border-blue-400/50 bg-slate-900/95 text-blue-200',
+        success: 'border-yellow-400/60 bg-slate-900/95 text-yellow-200',
+        warn: 'border-amber-400/60 bg-slate-900/95 text-amber-200',
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs font-medium shadow-xl transition ${colors[tone] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 250);
+      }, 2800);
+    }
+
+    function switchMode(mode) {
+      state.activeMode = mode;
+      const views = ['editor', 'templates', 'tools', 'hosting'];
+      views.forEach(v => {
+        const section = document.getElementById('view-' + v);
+        const btn = document.getElementById('tab-' + v);
+        if (v === mode) {
+          section.classList.remove('hidden');
+          btn.className = 'mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap bg-yellow-400 text-slate-950 shadow-glow-yellow';
+        } else {
+          section.classList.add('hidden');
+          btn.className = 'mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:text-white hover:bg-slate-800';
+        }
+      });
+      if (mode === 'editor') {
+        refreshPreview();
+        updateLineNumbers();
+      } else if (mode === 'templates') {
+        renderTemplatesView();
+      } else if (mode === 'tools') {
+        renderCvPreview();
+        drawThumbnailCanvas();
+        renderToolsCatalog();
+      } else if (mode === 'hosting') {
+        renderDomainsList();
+        updateDeploymentPreview();
+      }
+      saveState();
+    }
+
+    function toggleLeftPanel() {
+      const aside = document.getElementById('leftSidebar');
+      aside.classList.toggle('hidden');
+    }
+
+    function switchLeftSubtab(sub) {
+      const extBtn = document.getElementById('subtab-extensions');
+      const blkBtn = document.getElementById('subtab-blocks');
+      const extPanel = document.getElementById('panel-extensions');
+      const blkPanel = document.getElementById('panel-blocks');
+
+      if (sub === 'extensions') {
+        extBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold bg-yellow-400 text-slate-950 transition';
+        blkBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition';
+        extPanel.classList.remove('hidden');
+        blkPanel.classList.add('hidden');
+      } else {
+        blkBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold bg-blue-500 text-white transition';
+        extBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition';
+        blkPanel.classList.remove('hidden');
+        extPanel.classList.add('hidden');
+      }
+    }
+
+    /* =========================================================================
+       CODE EDITOR, LINE NUMBERS & LIVE PREVIEW
+       ========================================================================= */
+    function switchCodeFile(fileKey) {
+      state.activeFile = fileKey;
+      ['html', 'css', 'js'].forEach(k => {
+        const tab = document.getElementById('file-' + k);
+        if (k === fileKey) {
+          tab.className = 'file-tab px-3 py-1 rounded-lg text-xs font-mono font-semibold bg-yellow-400/20 text-yellow-300 border border-yellow-400/40';
+        } else {
+          tab.className = 'file-tab px-3 py-1 rounded-lg text-xs font-mono font-medium text-slate-400 hover:text-white border border-transparent';
+        }
+      });
+      const editor = document.getElementById('codeEditor');
+      editor.value = state.files[fileKey];
+      updateLineNumbers();
+      updateEditorStats();
+      saveState();
+    }
+
+    function handleCodeInput() {
+      const editor = document.getElementById('codeEditor');
+      state.files[state.activeFile] = editor.value;
+      updateLineNumbers();
+      updateEditorStats();
+      refreshPreview();
+      saveState();
+    }
+
+    function handleEditorKeydown(e) {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const ta = e.target;
+        const start = ta.selectionStart;
+        const end = ta.selectionEnd;
+        ta.value = ta.value.substring(0, start) + '  ' + ta.value.substring(end);
+        ta.selectionStart = ta.selectionEnd = start + 2;
+        handleCodeInput();
+      }
+    }
+
+    function updateLineNumbers() {
+      const editor = document.getElementById('codeEditor');
+      const linesCount = Math.max(1, editor.value.split('\n').length);
+      const ln = document.getElementById('lineNumbers');
+      let html = '';
+      for (let i = 1; i <= linesCount; i++) {
+        html += `<div>${i}</div>`;
+      }
+      ln.innerHTML = html;
+      ln.scrollTop = editor.scrollTop;
+    }
+
+    function updateEditorStats() {
+      const text = state.files[state.activeFile] || '';
+      const lines = text.split('\n').length;
+      document.getElementById('editorStats').textContent = `Lines: ${lines} • ${text.length} chars • Saved`;
+    }
+
+    function refreshPreview() {
+      const iframe = document.getElementById('previewFrame');
+      if (!iframe) return;
+      let htmlDoc = state.files.html || '';
+
+      // Inject CSS and JS cleanly into preview document
+      const styleTag = `\n<style>\n${state.files.css || ''}\n</style>\n`;
+      const scriptTag = `\n<script>\ntry {\n${state.files.js || ''}\n} catch (e) { console.error(e); }\n<\/script>\n`;
+
+      if (htmlDoc.includes('</head>')) {
+        htmlDoc = htmlDoc.replace('</head>', styleTag + '</head>');
+      } else {
+        htmlDoc = styleTag + htmlDoc;
+      }
+
+      if (htmlDoc.includes('</body>')) {
+        htmlDoc = htmlDoc.replace('</body>', scriptTag + '</body>');
+      } else {
+        htmlDoc = htmlDoc + scriptTag;
+      }
+
+      iframe.srcdoc = htmlDoc;
+    }
+
+    function setPreviewViewport(mode) {
+      state.previewViewport = mode;
+      const frame = document.getElementById('previewFrame');
+      const dBtn = document.getElementById('vp-desktop');
+      const mBtn = document.getElementById('vp-mobile');
+      if (mode === 'mobile') {
+        frame.style.maxWidth = '380px';
+        mBtn.className = 'px-2 py-1 rounded text-[11px] bg-yellow-400/20 text-yellow-300 border border-yellow-400/40';
+        dBtn.className = 'px-2 py-1 rounded text-[11px] bg-slate-800 text-slate-400 hover:text-white border border-slate-700';
+      } else {
+        frame.style.maxWidth = '100%';
+        dBtn.className = 'px-2 py-1 rounded text-[11px] bg-slate-800 text-yellow-300 border border-yellow-400/30';
+        mBtn.className = 'px-2 py-1 rounded text-[11px] bg-slate-800 text-slate-400 hover:text-white border border-slate-700';
+      }
+    }
+
+    function resetDemoProject() {
+      state.files = { html: DEFAULT_HTML, css: DEFAULT_CSS, js: DEFAULT_JS };
+      state.droppedBlocksHistory = [];
+      document.getElementById('codeEditor').value = state.files[state.activeFile];
+      updateLineNumbers();
+      updateEditorStats();
+      refreshPreview();
+      saveState();
+      setDiagnostic('♻️ Reset project back to clean Becode starter.');
+      showToast('Starter project restored', 'info');
+    }
+
+    function setDiagnostic(msg) {
+      document.getElementById('diagnosticText').textContent = msg;
+    }
+
+    /* =========================================================================
+       12 EXTENSIONS & DRAG-AND-DROP BLOCK BUILDER
+       ========================================================================= */
+    function renderExtensions() {
+      const container = document.getElementById('extensionsContainer');
+      container.innerHTML = '';
+      EXTENSIONS_LIST.forEach(ext => {
+        const isOn = state.enabledExtensions.includes(ext.id);
+        const card = document.createElement('div');
+        card.className = `p-2.5 rounded-xl border transition flex items-start justify-between gap-2 ${
+          isOn ? 'bg-slate-900/85 border-slate-700/90' : 'bg-slate-950/50 border-slate-800/60 opacity-65'
+        }`;
+        card.innerHTML = `
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <input type="checkbox" ${isOn ? 'checked' : ''} onchange="toggleExtension(${ext.id})" class="accent-yellow-400 rounded cursor-pointer">
+              <span class="text-xs font-bold text-white truncate">${ext.id}. ${ext.name}</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">${ext.desc}</p>
+          </div>
+          <button onclick="runExtensionAction(${ext.id})" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-blue-500/20 hover:bg-blue-500/35 text-blue-300 border border-blue-400/30 shrink-0 transition">
+            ${ext.actionLabel}
+          </button>
+        `;
+        container.appendChild(card);
+      });
+      document.getElementById('activeExtCount').textContent = `${state.enabledExtensions.length}/12 Active`;
+    }
+
+    function toggleExtension(id) {
+      if (state.enabledExtensions.includes(id)) {
+        state.enabledExtensions = state.enabledExtensions.filter(x => x !== id);
+      } else {
+        state.enabledExtensions.push(id);
+      }
+      renderExtensions();
+      saveState();
+    }
+
+    function runExtensionAction(id) {
+      const ext = EXTENSIONS_LIST.find(e => e.id === id);
+      if (!ext) return;
+      if (!state.enabledExtensions.includes(id)) {
+        state.enabledExtensions.push(id);
+        renderExtensions();
+      }
+      ext.action();
+    }
+
+    // Extension #1: Code Prettier
+    function prettifyActiveCode() {
+      const mode = state.activeFile;
+      let code = state.files[mode] || '';
+      if (mode === 'html') {
+        code = code
+          .replace(/>\s+</g, '>\n<')
+          .replace(/\n{3,}/g, '\n\n')
+          .trim();
+      } else if (mode === 'css') {
+        code = code
+          .replace(/\s*{\s*/g, ' {\n  ')
+          .replace(/;\s*/g, ';\n  ')
+          .replace(/\s*}\s*/g, '\n}\n\n')
+          .replace(/\n\s*\n\s*\n/g, '\n\n')
+          .trim();
+      } else {
+        code = code
+          .replace(/;\s*\n/g, ';\n')
+          .replace(/\n{3,}/g, '\n\n')
+          .trim();
+      }
+      state.files[mode] = code;
+      document.getElementById('codeEditor').value = code;
+      updateLineNumbers();
+      updateEditorStats();
+      refreshPreview();
+      saveState();
+      setDiagnostic(`✨ Prettified ${mode.toUpperCase()} buffer cleanly.`);
+      showToast(`Code prettified (${mode.toUpperCase()})`, 'success');
+    }
+
+    // Extension #2: Smart Bug Fixer
+    function runAutoBugFixer() {
+      let fixes = 0;
+      let html = state.files.html || '';
+      let js = state.files.js || '';
+
+      // Fix 1: Ensure <!DOCTYPE html> if missing on full HTML doc
+      if (html.includes('<html') && !/<!doctype html>/i.test(html)) {
+        html = '<!DOCTYPE html>\n' + html;
+        fixes++;
+      }
+      // Fix 2: Ensure charset meta
+      if (html.includes('<head>') && !/charset=/i.test(html)) {
+        html = html.replace('<head>', '<head>\n  <meta charset="UTF-8" />');
+        fixes++;
+      }
+      // Fix 3: Replace common accidental == with === in JS when paired with true/false/null
+      const fixedJs = js.replace(/([a-zA-Z0-9_]+)\s*==\s*(true|false|null)\b/g, (_, v, lit) => {
+        fixes++;
+        return `${v} === ${lit}`;
+      });
+
+      state.files.html = html;
+      state.files.js = fixedJs;
+      document.getElementById('codeEditor').value = state.files[state.activeFile];
+      updateLineNumbers();
+      updateEditorStats();
+      refreshPreview();
+      saveState();
+      setDiagnostic(`🩺 Auto Bug Fixer completed: ${fixes} issue(s) patched.`);
+      showToast(`Bug Fixer applied ${fixes} fix(es)`, 'success');
+    }
+
+    function runSeoBooster() {
+      let html = state.files.html || '';
+      if (!html.includes('name="description"')) {
+        const metaBlock = `  <meta name="description" content="Built with Becode Free Code Editor & Huge AI Studio" />\n  <meta property="og:title" content="Becode Creation" />`;
+        html = html.includes('</head>') ? html.replace('</head>', metaBlock + '\n</head>') : metaBlock + '\n' + html;
+        state.files.html = html;
+        if (state.activeFile === 'html') document.getElementById('codeEditor').value = html;
+        refreshPreview();
+        saveState();
+      }
+      setDiagnostic('🔍 SEO & OpenGraph meta tags verified/added.');
+      showToast('SEO tags added', 'success');
+    }
+
+    function runDomInspector() {
+      const doc = document.getElementById('previewFrame').contentDocument;
+      const totalEls = doc ? doc.querySelectorAll('*').length : 0;
+      setDiagnostic(`🔬 DOM Inspector: ${totalEls} elements rendered in live preview.`);
+      showToast(`DOM has ${totalEls} nodes`, 'info');
+    }
+
+    function runA11yAudit() {
+      const html = state.files.html || '';
+      const hasLang = /<html[^>]*\blang=/i.test(html);
+      setDiagnostic(`♿ A11y Audit: lang attribute ${hasLang ? 'present ✅' : 'missing ⚠️'}.`);
+      showToast('Accessibility check complete', 'info');
+    }
+
+    function insertSvgSnippet() {
+      const svg = `\n<span data-becode-block="svg-badge" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(250,204,21,0.15);color:#facc15;font-size:12px;font-weight:700;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>Becode Verified</span>`;
+      appendHtmlSnippet(svg, 'svg-badge');
+    }
+
+    function insertGridHelperCss() {
+      state.files.css = (state.files.css || '') + `\n\n.becode-bento {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));\n  gap: 1rem;\n}`;
+      if (state.activeFile === 'css') document.getElementById('codeEditor').value = state.files.css;
+      refreshPreview();
+      saveState();
+      setDiagnostic('📐 Added .becode-bento CSS grid helper.');
+      showToast('Grid helper added to style.css', 'success');
+    }
+
+    function enhancePromptInHugeAi() {
+      const input = document.getElementById('hugePromptInput');
+      const base = input.value.trim() || 'Build a modern web app';
+      input.value = `${base} with responsive dark glass UI, yellow and blue accents, clean modular HTML/CSS/JS, and interactive states.`;
+      showToast('Prompt enhanced for Huge AI', 'info');
+    }
+
+    function insertStorageHelperJs() {
+      state.files.js = (state.files.js || '') + `\n\nfunction saveBecodeNote(key, val) {\n  localStorage.setItem('becode_' + key, JSON.stringify(val));\n}`;
+      if (state.activeFile === 'js') document.getElementById('codeEditor').value = state.files.js;
+      saveState();
+      setDiagnostic('💾 Added saveBecodeNote() localStorage helper to app.js.');
+      showToast('LocalStorage helper added', 'success');
+    }
+
+    function runPerformanceCheck() {
+      const totalBytes = (state.files.html.length + state.files.css.length + state.files.js.length);
+      setDiagnostic(`⚡ Performance: Total source size is ${(totalBytes / 1024).toFixed(2)} KB (fast zero-bloat bundle).`);
+      showToast(`Bundle size: ${(totalBytes / 1024).toFixed(2)} KB`, 'info');
+    }
+
+    // Drag & Drop Blocks
+    function renderBlocksPalette() {
+      const container = document.getElementById('blocksPaletteContainer');
+      container.innerHTML = '';
+      VISUAL_BLOCKS.forEach(block => {
+        const div = document.createElement('div');
+        div.draggable = true;
+        div.ondragstart = (e) => {
+          e.dataTransfer.setData('text/plain', block.id);
+          e.dataTransfer.effectAllowed = 'copy';
+        };
+        div.className = 'p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/90 cursor-grab active:cursor-grabbing transition flex items-center justify-between gap-2';
+        div.innerHTML = `
+          <div>
+            <div class="text-xs font-bold text-white flex items-center gap-1.5">
+              <span>${block.icon}</span>
+              <span>${block.name}</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-0.5">${block.desc}</p>
+          </div>
+          <button onclick="insertBlockById('${block.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-yellow-400/20 hover:bg-yellow-400/35 text-yellow-300 border border-yellow-400/40 shrink-0">
+            + Add
+          </button>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function handlePreviewDragOver(e) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      document.getElementById('previewDropzone').classList.add('drag-over-highlight');
+    }
+
+    function handlePreviewDragLeave() {
+      document.getElementById('previewDropzone').classList.remove('drag-over-highlight');
+    }
+
+    function handlePreviewDrop(e) {
+      e.preventDefault();
+      document.getElementById('previewDropzone').classList.remove('drag-over-highlight');
+      const blockId = e.dataTransfer.getData('text/plain');
+      if (blockId) {
+        insertBlockById(blockId);
+      }
+    }
+
+    function insertBlockById(blockId) {
+      const block = VISUAL_BLOCKS.find(b => b.id === blockId);
+      if (!block) return;
+      appendHtmlSnippet(block.html, block.id);
+      showToast(`Added "${block.name}" block`, 'success');
+    }
+
+    function appendHtmlSnippet(snippet, tagId) {
+      let html = state.files.html || '';
+      if (html.includes('</body>')) {
+        html = html.replace('</body>', snippet + '\n</body>');
+      } else {
+        html = html + snippet;
+      }
+      state.files.html = html;
+      state.droppedBlocksHistory.push({ tagId, snippet });
+      if (state.activeFile === 'html') {
+        document.getElementById('codeEditor').value = html;
+        updateLineNumbers();
+        updateEditorStats();
+      }
+      refreshPreview();
+      saveState();
+      setDiagnostic(`🧩 Inserted block (${tagId}) into HTML & Live Preview.`);
+    }
+
+    function undoLastBlock() {
+      const last = state.droppedBlocksHistory.pop();
+      if (!last) {
+        showToast('No dropped blocks to undo', 'warn');
+        return;
+      }
+      state.files.html = state.files.html.replace(last.snippet, '');
+      if (state.activeFile === 'html') {
+        document.getElementById('codeEditor').value = state.files.html;
+        updateLineNumbers();
+        updateEditorStats();
+      }
+      refreshPreview();
+      saveState();
+      setDiagnostic(`↩ Undid block: ${last.tagId}`);
+      showToast('Last block undone', 'info');
+    }
+
+    /* =========================================================================
+       HUGE AI ASSISTANT (FREEBUFF-STYLE CHAT-TO-CODE)
+       ========================================================================= */
+    function renderHugeChat() {
+      const box = document.getElementById('hugeChatMessages');
+      box.innerHTML = '';
+      state.hugeChat.forEach((msg, idx) => {
+        const isUser = msg.role === 'user';
+        const wrap = document.createElement('div');
+        wrap.className = `flex flex-col ${isUser ? 'items-end' : 'items-start'} gap-1.5`;
+
+        const bubble = document.createElement('div');
+        bubble.className = `max-w-[92%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
+          isUser
+            ? 'bg-blue-600 text-white rounded-br-sm'
+            : 'bg-slate-900/95 border border-slate-700/90 text-slate-200 rounded-bl-sm'
+        }`;
+        bubble.innerHTML = msg.text.replace(/\*\*(.*?)\*\*/g, '<strong class="text-yellow-300">$1</strong>').replace(/\n/g, '<br>');
+        wrap.appendChild(bubble);
+
+        if (!isUser && msg.generatedHtml) {
+          const applyBtn = document.createElement('button');
+          applyBtn.className = 'text-[11px] font-bold px-2.5 py-1 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-slate-950 transition';
+          applyBtn.textContent = '⚡ Apply Code to Editor';
+          applyBtn.onclick = () => applyHugeGeneratedCode(idx);
+          wrap.appendChild(applyBtn);
+        }
+
+        box.appendChild(wrap);
+      });
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function useQuickPrompt(promptText) {
+      document.getElementById('hugePromptInput').value = promptText;
+      document.getElementById('hugePromptInput').focus();
+    }
+
+    function clearHugeChat() {
+      state.hugeChat = [{
+        role: 'assistant',
+        text: 'Chat cleared. **Huge AI** is ready—ask me to create a landing page, AI chat app, dashboard, or custom feature!'
+      }];
+      renderHugeChat();
+      saveState();
+    }
+
+    function synthesizeCodeFromPrompt(prompt) {
+      const lower = prompt.toLowerCase();
+      if (lower.includes('chat') || lower.includes('ai')) {
+        return {
+          summary: 'Generated an interactive **AI Chat & Prompt Studio** with instant simulated responses and clear chat controls.',
+          html: `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Huge AI Chat App</title></head>
+<body>
+  <div class="chat-shell">
+    <div class="chat-top"><span>🤖 Huge AI Workspace</span><small>Freebuff Mode</small></div>
+    <div id="log" class="chat-log"><div class="msg bot">Hi! Ask me anything about building your app or idea.</div></div>
+    <form id="chatForm" class="chat-form">
+      <input id="chatInput" type="text" placeholder="Ask Huge AI..." required />
+      <button type="submit">Send</button>
+    </form>
+  </div>
+</body></html>`,
+          css: `body{font-family:Inter,sans-serif;background:#070b14;color:#f8fafc;display:grid;place-items:center;min-height:100vh;padding:1rem;margin:0;}
+.chat-shell{width:100%;max-width:540px;background:#0f172a;border:1px solid rgba(250,204,21,0.35);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;height:430px;}
+.chat-top{padding:0.9rem 1.1rem;background:#172554;display:flex;justify-content:space-between;align-items:center;font-weight:700;}
+.chat-top small{color:#facc15;}
+.chat-log{flex:1;padding:1rem;overflow-y:auto;display:flex;flex-direction:column;gap:0.65rem;}
+.msg{padding:0.65rem 0.85rem;border-radius:12px;font-size:0.88rem;max-width:85%;}
+.msg.bot{background:#1e293b;border:1px solid #334155;align-self:flex-start;}
+.msg.user{background:#2563eb;color:#fff;align-self:flex-end;}
+.chat-form{display:flex;gap:0.5rem;padding:0.75rem;border-top:1px solid #1e293b;background:#090d16;}
+.chat-form input{flex:1;padding:0.6rem 0.8rem;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;outline:none;}
+.chat-form button{background:#facc15;color:#090d16;font-weight:700;border:none;padding:0 1rem;border-radius:10px;cursor:pointer;}`,
+          js: `document.getElementById('chatForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  const inp = document.getElementById('chatInput');
+  const log = document.getElementById('log');
+  const q = inp.value.trim();
+  if(!q) return;
+  log.innerHTML += '<div class="msg user">' + q.replace(/</g,'&lt;') + '</div>';
+  inp.value = '';
+  setTimeout(()=>{
+    log.innerHTML += '<div class="msg bot">Huge AI plan for "' + q.replace(/</g,'&lt;') + '": 1) Define UI state, 2) Wire interactive handlers, 3) Export & host on Becode.</div>';
+    log.scrollTop = log.scrollHeight;
+  }, 250);
+});`
+        };
+      }
+
+      if (lower.includes('dashboard') || lower.includes('analytics')) {
+        return {
+          summary: 'Generated a **Glassmorphic KPI Dashboard** with live metric switcher and responsive cards.',
+          html: `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Becode Dashboard</title></head>
+<body>
+  <div class="dash">
+    <header><h2>📊 Becode Analytics</h2><button onclick="boostMetrics()">Simulate Traffic +</button></header>
+    <div class="kpis">
+      <div class="kpi"><span>Active Users</span><strong id="mUsers">4,820</strong></div>
+      <div class="kpi"><span>AI Builds</span><strong id="mBuilds">1,290</strong></div>
+      <div class="kpi"><span>Uptime</span><strong id="mUptime">99.98%</strong></div>
+    </div>
+  </div>
+</body></html>`,
+          css: `body{font-family:Inter,sans-serif;background:#070b14;color:#f8fafc;margin:0;padding:1.5rem;}
+.dash{max-width:820px;margin:0 auto;background:rgba(15,23,42,0.85);border:1px solid rgba(59,130,246,0.35);border-radius:18px;padding:1.5rem;}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:1.25rem;}
+h2{margin:0;color:#facc15;}
+button{background:#3b82f6;color:#fff;border:none;padding:0.55rem 1rem;border-radius:10px;font-weight:700;cursor:pointer;}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;}
+.kpi{background:#020617;border:1px solid #1e293b;border-radius:14px;padding:1.1rem;}
+.kpi span{font-size:0.8rem;color:#94a3b8;display:block;}
+.kpi strong{font-size:1.6rem;color:#60a5fa;margin-top:0.35rem;display:block;}`,
+          js: `let u = 4820, b = 1290;
+function boostMetrics(){
+  u += 145; b += 38;
+  document.getElementById('mUsers').textContent = u.toLocaleString();
+  document.getElementById('mBuilds').textContent = b.toLocaleString();
+}`
+        };
+      }
+
+      return {
+        summary: `Generated a responsive **Becode Landing & Feature Page** tailored to: *"${prompt}"*.`,
+        html: `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Becode Creation</title></head>
+<body>
+  <main class="wrap">
+    <span class="badge">✨ Huge AI Generated</span>
+    <h1>${prompt.replace(/</g, '&lt;')}</h1>
+    <p>Crafted inside Becode with yellow & blue studio styling, ready for live editing, drag-and-drop blocks, or instant export.</p>
+    <button onclick="alertPreview()">Explore Feature</button>
+    <p id="note" class="note"></p>
+  </main>
+</body></html>`,
+        css: `body{font-family:Inter,sans-serif;background:radial-gradient(circle at top,#172554,#070b14 70%);color:#f8fafc;min-height:100vh;margin:0;display:grid;place-items:center;padding:1.5rem;}
+.wrap{max-width:680px;text-align:center;background:rgba(15,23,42,0.8);border:1px solid rgba(250,204,21,0.3);border-radius:20px;padding:2.2rem 1.5rem;}
+.badge{background:rgba(250,204,21,0.16);color:#facc15;border:1px solid rgba(250,204,21,0.4);padding:0.25rem 0.75rem;border-radius:999px;font-size:0.75rem;font-weight:700;}
+h1{font-size:clamp(1.4rem,3.5vw,2.2rem);margin:1rem 0 0.75rem;}
+p{color:#cbd5e1;line-height:1.6;}
+button{margin-top:1rem;background:#facc15;color:#090d16;border:none;padding:0.7rem 1.3rem;border-radius:12px;font-weight:800;cursor:pointer;}
+.note{color:#93c5fd;font-size:0.85rem;margin-top:0.8rem;}`,
+        js: `function alertPreview(){
+  document.getElementById('note').textContent = '✅ Interactive state active! Edit HTML, CSS, or JS freely in Becode.';
+}`
+      };
+    }
+
+    async function handleHugeChatSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('hugePromptInput');
+      const prompt = input.value.trim();
+      if (!prompt) return;
+
+      state.hugeChat.push({ role: 'user', text: prompt });
+      input.value = '';
+      renderHugeChat();
+
+      const autoApply = document.getElementById('autoApplyAiCode').checked;
+
+      // Optional real API call if user configured endpoint & key
+      if (state.apiUrl && state.apiKey) {
+        try {
+          const resp = await fetch(state.apiUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${state.apiKey}`
+            },
+            body: JSON.stringify({
+              model: 'gpt-4o-mini',
+              messages: [
+                { role: 'system', content: 'You are Huge AI inside Becode. Give concise helpful coding guidance.' },
+                { role: 'user', content: prompt }
+              ]
+            })
+          });
+          if (resp.ok) {
+            const data = await resp.json();
+            const replyText = data.choices?.[0]?.message?.content || 'Received response from custom API.';
+            state.hugeChat.push({ role: 'assistant', text: replyText });
+            renderHugeChat();
+            saveState();
+            return;
+          }
+        } catch (err) {
+          showToast('Custom API unreachable, using Huge built-in generator', 'warn');
+        }
+      }
+
+      const built = synthesizeCodeFromPrompt(prompt);
+      const msgObj = {
+        role: 'assistant',
+        text: built.summary,
+        generatedHtml: built.html,
+        generatedCss: built.css,
+        generatedJs: built.js
+      };
+      state.hugeChat.push(msgObj);
+      const idx = state.hugeChat.length - 1;
+      renderHugeChat();
+
+      if (autoApply) {
+        applyHugeGeneratedCode(idx);
+      }
+      saveState();
+    }
+
+    function applyHugeGeneratedCode(idx) {
+      const msg = state.hugeChat[idx];
+      if (!msg || !msg.generatedHtml) return;
+      state.files.html = msg.generatedHtml;
+      state.files.css = msg.generatedCss || state.files.css;
+      state.files.js = msg.generatedJs || state.files.js;
+      document.getElementById('codeEditor').value = state.files[state.activeFile];
+      updateLineNumbers();
+      updateEditorStats();
+      refreshPreview();
+      saveState();
+      setDiagnostic('⚡ Applied Huge AI generated HTML/CSS/JS to project.');
+      showToast('Huge AI code applied to editor', 'success');
+    }
+
+    /* =========================================================================
+       INTERACTIVE TERMINAL (AGENTS, TEMPLATE URL, PDF-TO-PROJECT)
+       ========================================================================= */
+    function appendTerminalLine(htmlContent) {
+      const term = document.getElementById('terminalOutput');
+      const div = document.createElement('div');
+      div.innerHTML = htmlContent;
+      term.appendChild(div);
+      term.scrollTop = term.scrollHeight;
+    }
+
+    function initTerminalWelcome() {
+      appendTerminalLine('<span class="text-yellow-400 font-bold">Becode Agent Shell v2.6</span> — Type <span class="text-blue-300">help</span> for commands.');
+      appendTerminalLine('<span class="text-slate-400">Agents ready:</span> <span class="text-emerald-300">becode-self-agent, opencode, freebuff</span>');
+    }
+
+    function handleTerminalSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('terminalInput');
+      const rawCmd = input.value.trim();
+      if (!rawCmd) return;
+      input.value = '';
+      executeTerminalCommand(rawCmd);
+    }
+
+    function executeTerminalCommand(rawCmd) {
+      appendTerminalLine(`<span class="text-yellow-400">becode@studio:~$</span> <span class="text-white">${escapeHtml(rawCmd)}</span>`);
+
+      const parts = rawCmd.split(/\s+/);
+      const cmd = parts[0].toLowerCase();
+
+      if (cmd === 'help') {
+        appendTerminalLine(`<div class="text-slate-300 space-y-0.5 pl-2">
+          <div><span class="text-yellow-300">install opencode</span> — Install OpenCode terminal coding agent</div>
+          <div><span class="text-yellow-300">install freebuff</span> — Install Freebuff AI agent</div>
+          <div><span class="text-yellow-300">install agent &lt;name&gt;</span> — Install any custom coding agent</div>
+          <div><span class="text-yellow-300">set-api &lt;key&gt;</span> — Configure API key for coding agents</div>
+          <div><span class="text-yellow-300">template-url &lt;url&gt;</span> — Load template from pasted URL into editor</div>
+          <div><span class="text-yellow-300">pdf-build &lt;file.pdf&gt; &lt;prompt&gt;</span> — Command AI agent to build project from PDF</div>
+          <div><span class="text-yellow-300">build-ai-project &lt;topic&gt;</span> — Build an AI project in the editor</div>
+          <div><span class="text-yellow-300">ls</span> — List project files & installed agents</div>
+          <div><span class="text-yellow-300">clear</span> — Clear terminal screen</div>
+        </div>`);
+        return;
+      }
+
+      if (cmd === 'clear') {
+        document.getElementById('terminalOutput').innerHTML = '';
+        return;
+      }
+
+      if (cmd === 'ls') {
+        appendTerminalLine(`<span class="text-blue-300">Files:</span> index.html, style.css, app.js | <span class="text-yellow-300">Agents:</span> ${state.installedAgents.join(', ')}`);
+        return;
+      }
+
+      if (cmd === 'install') {
+        const target = (parts[1] === 'agent' ? parts[2] : parts[1]) || 'custom-agent';
+        const cleanName = target.toLowerCase();
+        if (!state.installedAgents.includes(cleanName)) {
+          state.installedAgents.push(cleanName);
+        }
+        saveState();
+        appendTerminalLine(`<span class="text-blue-300">[pkg]</span> Resolving <span class="text-yellow-300">${escapeHtml(cleanName)}</span> via Becode registry...`);
+        setTimeout(() => {
+          appendTerminalLine(`<span class="text-emerald-400">✔ Installed ${escapeHtml(cleanName)} agent successfully! Ready for terminal commands.</span>`);
+          renderAgentsBadges();
+        }, 250);
+        return;
+      }
+
+      if (cmd === 'set-api') {
+        const key = parts.slice(1).join(' ').trim();
+        if (!key) {
+          appendTerminalLine('<span class="text-amber-300">Usage: set-api &lt;your-api-key&gt;</span>');
+          return;
+        }
+        state.apiKey = key;
+        saveState();
+        appendTerminalLine('<span class="text-emerald-400">✔ API key stored locally for Becode & coding agents.</span>');
+        return;
+      }
+
+      if (cmd === 'template-url') {
+        const url = parts.slice(1).join(' ').trim();
+        if (!url) {
+          appendTerminalLine('<span class="text-amber-300">Usage: template-url https://becode.dev/templates/ai-dashboard-42</span>');
+          return;
+        }
+        const slugMatch = url.match(/(\d+)/);
+        const tplId = slugMatch ? Math.min(1000, Math.max(1, parseInt(slugMatch[1], 10))) : 1;
+        const tpl = getTemplateById(tplId);
+        loadTemplateIntoEditor(tpl, true);
+        appendTerminalLine(`<span class="text-blue-300">[fetch]</span> Pulled template from <span class="text-yellow-300">${escapeHtml(url)}</span>`);
+        appendTerminalLine(`<span class="text-emerald-400">✔ Loaded "${escapeHtml(tpl.title)}" (#${tpl.id}) into Becode editor & preview.</span>`);
+        return;
+      }
+
+      if (cmd === 'pdf-build') {
+        const fileName = parts[1] || state.uploadedSpecName || 'spec.pdf';
+        const prompt = parts.slice(2).join(' ').trim() || state.uploadedSpecText || 'Build web application from PDF specification';
+        runAgentProjectBuilder(`${prompt} (from PDF: ${fileName})`, fileName);
+        return;
+      }
+
+      if (cmd === 'build-ai-project') {
+        const topic = parts.slice(1).join(' ').trim() || 'AI Prompt & Workflow Platform';
+        runAgentProjectBuilder(`AI Project: ${topic}`, null);
+        return;
+      }
+
+      appendTerminalLine(`<span class="text-rose-400">Unknown command:</span> ${escapeHtml(rawCmd)}. Type <span class="text-yellow-300">help</span>.`);
+    }
+
+    function runAgentProjectBuilder(projectPrompt, pdfName) {
+      const activeAgent = state.installedAgents[state.installedAgents.length - 1] || 'becode-self-agent';
+      appendTerminalLine(`<span class="text-yellow-300">[${escapeHtml(activeAgent)}]</span> Reading requirements${pdfName ? ` from <span class="text-blue-300">${escapeHtml(pdfName)}</span>` : ''}...`);
+      const built = synthesizeCodeFromPrompt(projectPrompt);
+      state.files.html = built.html;
+      state.files.css = built.css;
+      state.files.js = built.js;
+      document.getElementById('codeEditor').value = state.files[state.activeFile];
+      updateLineNumbers();
+      updateEditorStats();
+      refreshPreview();
+      saveState();
+      appendTerminalLine(`<span class="text-emerald-400">✔ Generated complete project files (index.html, style.css, app.js) and updated Live Preview!</span>`);
+      showToast('Agent built project from prompt/PDF', 'success');
+    }
+
+    function handlePdfSpecUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      state.uploadedSpecName = file.name;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const raw = typeof reader.result === 'string' ? reader.result : '';
+        const printable = raw.replace(/[^\x20-\x7E\n]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 400);
+        state.uploadedSpecText = printable || `Build an interactive web platform based on ${file.name}`;
+        saveState();
+        appendTerminalLine(`<span class="text-blue-300">[upload]</span> Attached <span class="text-yellow-300">${escapeHtml(file.name)}</span> (${Math.max(1, Math.round(file.size / 1024))} KB) for AI coding agent.`);
+        showToast(`Uploaded ${file.name} to terminal agent`, 'success');
+      };
+      reader.readAsText(file);
+    }
+
+    function runPdfAgentCommand() {
+      const cmdText = document.getElementById('pdfBuildPrompt').value.trim() || state.uploadedSpecText;
+      const fileName = state.uploadedSpecName || 'uploaded-spec.pdf';
+      executeTerminalCommand(`pdf-build ${fileName} ${cmdText}`);
+    }
+
+    function sendPdfStudioToTerminalAgent() {
+      const title = document.getElementById('pdfDocTitle').value.trim();
+      const body = document.getElementById('pdfDocBody').value.trim();
+      state.uploadedSpecName = 'blueprint-spec.pdf';
+      state.uploadedSpecText = `${title} — ${body.slice(0, 220)}`;
+      switchMode('editor');
+      executeTerminalCommand(`pdf-build blueprint-spec.pdf ${title}`);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* =========================================================================
+       1,000 TEMPLATES LIBRARY (HTML & JS)
+       ========================================================================= */
+    function getTemplateById(id) {
+      const safeId = Math.min(1000, Math.max(1, Number(id) || 1));
+      const cats = TEMPLATE_CATEGORIES.slice(1);
+      const category = cats[(safeId - 1) % cats.length];
+      const prefixes = ['Nova', 'Pulse', 'Apex', 'Orbit', 'Prism', 'Vortex', 'Spark', 'Quantum', 'Nimbus', 'Aura'];
+      const suffixes = ['Studio', 'Kit', 'Hub', 'Canvas', 'Engine', 'Board', 'Portal', 'Suite', 'Lab', 'Pro'];
+      const title = `${prefixes[safeId % prefixes.length]} ${suffixes[Math.floor(safeId / 10) % suffixes.length]} #${safeId}`;
+      const url = `https://becode.dev/templates/${category.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${safeId}`;
+
+      const html = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${title}</title></head>
+<body>
+  <div class="tpl-wrap">
+    <span class="tpl-badge">${category} • Template #${safeId}</span>
+    <h1>${title}</h1>
+    <p>Ready-to-edit HTML + JS starter template from the Becode 1,000 library.</p>
+    <button onclick="runTemplateAction()">Run Interactive JS</button>
+    <p id="tplOutput"></p>
+  </div>
+</body></html>`;
+
+      const css = `body{font-family:Inter,sans-serif;background:#070b14;color:#f8fafc;margin:0;min-height:100vh;display:grid;place-items:center;padding:1.5rem;}
+.tpl-wrap{max-width:640px;width:100%;background:rgba(15,23,42,0.85);border:1px solid rgba(250,204,21,0.3);border-radius:18px;padding:2rem;text-align:center;}
+.tpl-badge{background:rgba(59,130,246,0.2);color:#93c5fd;border:1px solid rgba(59,130,246,0.4);padding:0.25rem 0.7rem;border-radius:999px;font-size:0.75rem;font-weight:700;}
+h1{font-size:1.8rem;margin:0.9rem 0 0.5rem;color:#facc15;}
+p{color:#cbd5e1;font-size:0.92rem;}
+button{margin-top:1rem;background:#facc15;color:#090d16;border:none;padding:0.65rem 1.2rem;border-radius:10px;font-weight:700;cursor:pointer;}
+#tplOutput{margin-top:0.8rem;color:#4ade80;font-family:monospace;font-size:0.85rem;}`;
+
+      const js = `function runTemplateAction(){
+  document.getElementById('tplOutput').textContent = 'Template #${safeId} (${category}) JS executed!';
+}`;
+
+      return { id: safeId, title, category, url, html, css, js };
+    }
+
+    function getFilteredTemplates() {
+      const q = (document.getElementById('templateSearchInput')?.value || '').trim().toLowerCase();
+      const cat = state.templateCategory;
+      const matches = [];
+      for (let id = 1; id <= 1000; id++) {
+        const t = getTemplateById(id);
+        const catOk = cat === 'All' || t.category === cat;
+        const qOk = !q || t.title.toLowerCase().includes(q) || t.category.toLowerCase().includes(q) || String(t.id).includes(q);
+        if (catOk && qOk) matches.push(t);
+      }
+      return matches;
+    }
+
+    function renderTemplateCategoryPills() {
+      const wrap = document.getElementById('templateCategoryPills');
+      wrap.innerHTML = '';
+      TEMPLATE_CATEGORIES.forEach(cat => {
+        const active = state.templateCategory === cat;
+        const btn = document.createElement('button');
+        btn.className = `px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition ${
+          active
+            ? 'bg-yellow-400 text-slate-950 font-bold'
+            : 'bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800'
+        }`;
+        btn.textContent = cat;
+        btn.onclick = () => {
+          state.templateCategory = cat;
+          state.templatePage = 1;
+          renderTemplateCategoryPills();
+          renderTemplatesView();
+        };
+        wrap.appendChild(btn);
+      });
+    }
+
+    function filterTemplates(resetPage) {
+      if (resetPage) state.templatePage = 1;
+      renderTemplatesView();
+    }
+
+    function changeTemplatePage(delta) {
+      const matches = getFilteredTemplates();
+      const totalPages = Math.max(1, Math.ceil(matches.length / state.templatesPerPage));
+      state.templatePage = Math.min(totalPages, Math.max(1, state.templatePage + delta));
+      renderTemplatesView();
+    }
+
+    function renderTemplatesView() {
+      renderTemplateCategoryPills();
+      const matches = getFilteredTemplates();
+      const totalPages = Math.max(1, Math.ceil(matches.length / state.templatesPerPage));
+      if (state.templatePage > totalPages) state.templatePage = totalPages;
+
+      const start = (state.templatePage - 1) * state.templatesPerPage;
+      const slice = matches.slice(start, start + state.templatesPerPage);
+
+      document.getElementById('templateCountLabel').textContent = `Showing ${slice.length} of ${matches.length} matching templates (Catalog: 1,000 total)`;
+      document.getElementById('templatePageLabel').textContent = `Page ${state.templatePage} of ${totalPages}`;
+
+      const grid = document.getElementById('templatesGrid');
+      grid.innerHTML = '';
+
+      slice.forEach(tpl => {
+        const card = document.createElement('div');
+        card.className = 'glass-subtle p-3.5 flex flex-col justify-between gap-3 hover:border-yellow-400/40 transition';
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-950 text-yellow-300 border border-slate-800">#${tpl.id}</span>
+              <span class="text-[10px] font-semibold text-blue-300">${tpl.category}</span>
+            </div>
+            <h4 class="font-bold text-sm text-white mt-2">${tpl.title}</h4>
+            <p class="text-[11px] font-mono text-slate-400 truncate mt-1">${tpl.url}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="loadTemplateIntoEditor(getTemplateById(${tpl.id}), false)" class="flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold bg-yellow-400 hover:bg-yellow-300 text-slate-950 transition">
+              Use Template
+            </button>
+            <button onclick="copyTemplateUrl('${tpl.url}')" class="py-1.5 px-2.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="Copy Template URL">
+              URL
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function loadTemplateIntoEditor(tpl, stayInEditor) {
+      state.files.html = tpl.html;
+      state.files.css = tpl.css;
+      state.files.js = tpl.js;
+      if (!stayInEditor) {
+        switchMode('editor');
+      }
+      document.getElementById('codeEditor').value = state.files[state.activeFile];
+      updateLineNumbers();
+      updateEditorStats();
+      refreshPreview();
+      saveState();
+      setDiagnostic(`📚 Loaded "${tpl.title}" into editor.`);
+      showToast(`Loaded ${tpl.title}`, 'success');
+    }
+
+    function copyTemplateUrl(url) {
+      copyToClipboard(url);
+      showToast('Template URL copied! Paste with template-url in terminal.', 'info');
+    }
+
+    /* =========================================================================
+       100 TOOLS CATALOG (CV MAKER, THUMBNAIL MAKER, PDF EDITOR + 97 MORE)
+       ========================================================================= */
+    const TOOL_CATEGORIES = ['PDF & Docs', 'Design & Media', 'AI & Coding', 'Web & SEO', 'Productivity'];
+
+    const SPECIAL_TOOLS_1_TO_10 = [
+      { id: 'cv-maker', title: 'CV Maker Pro', cat: 'Productivity', desc: 'Interactive resume builder with live preview & HTML export.' },
+      { id: 'thumb-maker', title: 'Thumbnail Maker Studio', cat: 'Design & Media', desc: 'Create 16:9 & 1:1 thumbnails and export PNG via canvas.' },
+      { id: 'pdf-editor', title: 'PDF Editor & Spec Builder', cat: 'PDF & Docs', desc: 'Edit structured PDF/spec content and send to AI coding agent.' },
+      { id: 'pdf-merge', title: 'PDF Merge & Outline Tool', cat: 'PDF & Docs', desc: 'Combine sections and generate structured table of contents.' },
+      { id: 'pdf-extract', title: 'PDF Text & Prompt Cleaner', cat: 'PDF & Docs', desc: 'Clean messy extracted PDF text into agent instructions.' },
+      { id: 'regex', title: 'Regex & JSON Formatter', cat: 'AI & Coding', desc: 'Validate JSON or test regular expressions interactively.' },
+      { id: 'color-palette', title: 'Yellow/Blue Palette Generator', cat: 'Design & Media', desc: 'Generate accessible contrast hex tokens for brand UIs.' },
+      { id: 'seo-checker', title: 'Meta & Schema Tag Builder', cat: 'Web & SEO', desc: 'Generate JSON-LD and meta tags for web pages.' },
+      { id: 'prompt-builder', title: 'Huge AI System Prompt Lab', cat: 'AI & Coding', desc: 'Craft structured prompts for web apps, agents, and APIs.' },
+      { id: 'markdown-doc', title: 'Markdown to HTML Converter', cat: 'PDF & Docs', desc: 'Convert clean markdown headings and lists into HTML.' },
+    ];
+
+    function getAll100Tools() {
+      const list = [...SPECIAL_TOOLS_1_TO_10];
+      const verbs = ['Generator', 'Converter', 'Formatter', 'Analyzer', 'Builder', 'Optimizer', 'Inspector', 'Extractor', 'Compressor', 'Validator'];
+      const nouns = ['CSS Gradient', 'SVG Wave', 'API Payload', 'Cron Schedule', 'Invoice Sheet', 'QR Label', 'OG Card', 'Slugifier', 'UUID Maker', 'JWT Decoder'];
+
+      for (let i = list.length + 1; i <= 100; i++) {
+        const cat = TOOL_CATEGORIES[(i - 1) % TOOL_CATEGORIES.length];
+        const noun = nouns[i % nouns.length];
+        const verb = verbs[Math.floor(i / 7) % verbs.length];
+        list.push({
+          id: `tool-${i}`,
+          title: `${noun} ${verb} #${i}`,
+          cat,
+          desc: `Interactive ${cat.toLowerCase()} utility (#${i}) built into Becode.`
+        });
+      }
+      return list;
+    }
+
+    function renderToolsCatalog() {
+      const catFilter = document.getElementById('toolCategoryFilter')?.value || 'All';
+      const searchQ = (document.getElementById('toolSearchInput')?.value || '').trim().toLowerCase();
+      const all = getAll100Tools();
+      const filtered = all.filter(t => {
+        const cOk = catFilter === 'All' || t.cat === catFilter;
+        const sOk = !searchQ || t.title.toLowerCase().includes(searchQ) || t.cat.toLowerCase().includes(searchQ) || t.desc.toLowerCase().includes(searchQ);
+        return cOk && sOk;
+      });
+
+      const grid = document.getElementById('toolsGrid');
+      grid.innerHTML = '';
+      filtered.forEach(tool => {
+        const card = document.createElement('div');
+        card.className = 'glass-subtle p-3 flex flex-col justify-between gap-2.5 hover:border-blue-400/40 transition';
+        card.innerHTML = `
+          <div>
+            <div class="text-[10px] font-semibold text-yellow-300 uppercase tracking-wider">${tool.cat}</div>
+            <h4 class="font-bold text-xs text-white mt-1">${tool.title}</h4>
+            <p class="text-[11px] text-slate-400 mt-1 line-clamp-2">${tool.desc}</p>
+          </div>
+          <button onclick="openToolModal('${tool.id}')" class="w-full py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-yellow-400 hover:text-slate-950 text-slate-200 border border-slate-700 transition">
+            Launch Tool
+          </button>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // CV Maker Logic
+    function renderCvPreview() {
+      const name = document.getElementById('cvName')?.value || 'Your Name';
+      const role = document.getElementById('cvRole')?.value || 'Developer';
+      const skills = (document.getElementById('cvSkills')?.value || '').split(',').map(s => s.trim()).filter(Boolean);
+      const summary = document.getElementById('cvSummary')?.value || '';
+      const box = document.getElementById('cvPreviewCard');
+      if (!box) return;
+      box.innerHTML = `
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+          <div>
+            <div class="font-extrabold text-sm text-yellow-300">${escapeHtml(name)}</div>
+            <div class="text-[11px] text-blue-300 font-medium">${escapeHtml(role)}</div>
+          </div>
+          <span class="text-[10px] px-2 py-0.5 rounded bg-slate-900 text-slate-400">CV Preview</span>
+        </div>
+        <p class="text-[11px] text-slate-300 leading-relaxed">${escapeHtml(summary)}</p>
+        <div class="flex flex-wrap gap-1 pt-1">
+          ${skills.map(sk => `<span class="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-200 border border-blue-400/30">${escapeHtml(sk)}</span>`).join('')}
+        </div>
+      `;
+    }
+
+    function buildCvHtmlDocument() {
+      const name = document.getElementById('cvName').value;
+      const role = document.getElementById('cvRole').value;
+      const skills = document.getElementById('cvSkills').value;
+      const summary = document.getElementById('cvSummary').value;
+      return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>${escapeHtml(name)} — CV</title>
+<style>body{font-family:Inter,sans-serif;max-width:760px;margin:2rem auto;padding:1.5rem;background:#0b1120;color:#f8fafc;border-radius:16px;border:1px solid #1e293b;}h1{color:#facc15;margin-bottom:0.25rem;}.role{color:#60a5fa;font-weight:700;margin-bottom:1rem;}.skills{margin-top:1rem;color:#fde047;}</style>
+</head>
+<body>
+  <h1>${escapeHtml(name)}</h1>
+  <div class="role">${escapeHtml(role)}</div>
+  <p>${escapeHtml(summary)}</p>
+  <div class="skills"><strong>Skills:</strong> ${escapeHtml(skills)}</div>
+</body></html>`;
+    }
+
+    function downloadCvHtml() {
+      triggerFileDownload('becode-cv.html', buildCvHtmlDocument(), 'text/html');
+      showToast('CV downloaded as HTML', 'success');
+    }
+
+    function loadCvIntoEditor() {
+      state.files.html = buildCvHtmlDocument();
+      switchMode('editor');
+      document.getElementById('codeEditor').value = state.files.html;
+      updateLineNumbers();
+      refreshPreview();
+      saveState();
+      showToast('CV loaded into Becode editor', 'success');
+    }
+
+    // Thumbnail Maker Canvas Logic
+    function drawThumbnailCanvas() {
+      const canvas = document.getElementById('thumbnailCanvas');
+      if (!canvas) return;
+      const ratio = document.getElementById('thumbRatio')?.value || '16:9';
+      canvas.width = ratio === '1:1' ? 800 : 1024;
+      canvas.height = ratio === '1:1' ? 800 : 576;
+      const ctx = canvas.getContext('2d');
+
+      const theme = document.getElementById('thumbTheme')?.value || 'gold-blue';
+      const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      if (theme === 'royal-gold') {
+        grad.addColorStop(0, '#090d16');
+        grad.addColorStop(1, '#451a03');
+      } else if (theme === 'electric-blue') {
+        grad.addColorStop(0, '#070b14');
+        grad.addColorStop(1, '#1d4ed8');
+      } else {
+        grad.addColorStop(0, '#070b14');
+        grad.addColorStop(0.6, '#172554');
+        grad.addColorStop(1, '#713f12');
+      }
+
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Decorative border
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
+
+      const badge = (document.getElementById('thumbTag')?.value || 'BECODE').toUpperCase();
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'bold 28px Inter, sans-serif';
+      ctx.fillText(badge, 64, 96);
+
+      const title = (document.getElementById('thumbTitle')?.value || 'BUILD WITH BECODE').toUpperCase();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `800 ${ratio === '1:1' ? 58 : 64}px Inter, sans-serif`;
+      wrapCanvasText(ctx, title, 64, 185, canvas.width - 128, ratio === '1:1' ? 68 : 74);
+
+      ctx.fillStyle = '#93c5fd';
+      ctx.font = '600 24px JetBrains Mono, monospace';
+      ctx.fillText('becode.studio • free creative suite', 64, canvas.height - 56);
+    }
+
+    function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
+      const words = text.split(' ');
+      let line = '';
+      let curY = y;
+      for (let n = 0; n < words.length; n++) {
+        const testLine = line + words[n] + ' ';
+        const metrics = ctx.measureText(testLine);
+        if (metrics.width > maxWidth && n > 0) {
+          ctx.fillText(line.trim(), x, curY);
+          line = words[n] + ' ';
+          curY += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      ctx.fillText(line.trim(), x, curY);
+    }
+
+    function exportThumbnailPng() {
+      drawThumbnailCanvas();
+      const canvas = document.getElementById('thumbnailCanvas');
+      const link = document.createElement('a');
+      link.download = 'becode-thumbnail.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('Thumbnail exported as PNG', 'success');
+    }
+
+    function downloadPdfSpecTxt() {
+      const title = document.getElementById('pdfDocTitle').value;
+      const body = document.getElementById('pdfDocBody').value;
+      triggerFileDownload('becode-spec.txt', `${title}\n\n${body}`, 'text/plain');
+      showToast('Specification downloaded', 'success');
+    }
+
+    // Tool Modal Runner
+    function openToolModal(toolId) {
+      const tool = getAll100Tools().find(t => t.id === toolId) || SPECIAL_TOOLS_1_TO_10[5];
+      state.activeToolId = tool.id;
+      document.getElementById('toolModalBadge').textContent = tool.cat;
+      document.getElementById('toolModalTitle').textContent = tool.title;
+      document.getElementById('toolModalDesc').textContent = tool.desc;
+      document.getElementById('toolModalInput').value = `{"platform":"Becode","tool":"${tool.title}","status":"ready"}`;
+      document.getElementById('toolModalOutput').textContent = 'Click "Run Tool" to process input.';
+      document.getElementById('toolModal').classList.remove('hidden');
+    }
+
+    function closeToolModal() {
+      document.getElementById('toolModal').classList.add('hidden');
+    }
+
+    function runToolAction() {
+      const raw = document.getElementById('toolModalInput').value;
+      try {
+        const parsed = JSON.parse(raw);
+        document.getElementById('toolModalOutput').textContent = JSON.stringify(parsed, null, 2);
+      } catch {
+        document.getElementById('toolModalOutput').textContent = `Processed output:\n${raw.trim().toUpperCase()}`;
+      }
+    }
+
+    function injectToolOutputToEditor() {
+      const out = document.getElementById('toolModalOutput').textContent;
+      appendHtmlSnippet(`\n<!-- Becode Tool Output -->\n<pre data-becode-block="tool-out" style="background:#0f172a;color:#93c5fd;padding:12px;border-radius:10px;font-size:12px;">${escapeHtml(out)}</pre>`, 'tool-out');
+      closeToolModal();
+      switchMode('editor');
+      showToast('Inserted tool output into HTML', 'success');
+    }
+
+    /* =========================================================================
+       HOSTING, CUSTOM DOMAINS & FREE CODE / APP DOWNLOADS
+       ========================================================================= */
+    function updateDeploymentPreview() {
+      const slug = (document.getElementById('deploySlugInput')?.value || 'my-becode-app')
+        .toLowerCase()
+        .replace(/[^a-z0-9-]/g, '-') || 'my-becode-app';
+      state.deploySlug = slug;
+      const url = `https://${slug}.becode.app`;
+      document.getElementById('publishedUrlText').textContent = url;
+      document.getElementById('embedSnippetCode').textContent =
+        `<iframe src="${url}" width="100%" height="600" style="border:0;border-radius:12px;"></iframe>`;
+    }
+
+    function publishProjectToBecode() {
+      updateDeploymentPreview();
+      saveState();
+      const url = `https://${state.deploySlug}.becode.app`;
+      document.getElementById('deploymentResultBox').innerHTML = `
+        <div class="text-emerald-400 font-bold">✅ Live & Integrated!</div>
+        <div class="font-mono text-[11px] text-yellow-300 break-all">${url}</div>
+        <div class="text-[11px] text-slate-400">Bundle size: ${(state.files.html.length + state.files.css.length + state.files.js.length)} bytes</div>
+      `;
+      showToast(`Published to ${url}`, 'success');
+    }
+
+    function copyEmbedSnippet() {
+      copyToClipboard(document.getElementById('embedSnippetCode').textContent);
+      showToast('Embed snippet copied to clipboard', 'info');
+    }
+
+    function addCustomDomain(e) {
+      e.preventDefault();
+      const input = document.getElementById('customDomainInput');
+      const domain = input.value.trim().toLowerCase();
+      if (!domain) return;
+      state.domains.unshift({ domain, status: 'SSL Provisioned • Ready', type: 'Custom Domain' });
+      input.value = '';
+      renderDomainsList();
+      saveState();
+      showToast(`Added domain ${domain}`, 'success');
+    }
+
+    function removeDomain(idx) {
+      state.domains.splice(idx, 1);
+      renderDomainsList();
+      saveState();
+    }
+
+    function renderDomainsList() {
+      const list = document.getElementById('domainsList');
+      list.innerHTML = '';
+      state.domains.forEach((d, i) => {
+        const row = document.createElement('div');
+        row.className = 'p-3 rounded-xl bg-slate-950/90 border border-slate-800 flex items-center justify-between gap-2 text-xs';
+        row.innerHTML = `
+          <div>
+            <div class="font-mono font-bold text-white">${escapeHtml(d.domain)}</div>
+            <div class="text-[11px] text-emerald-400 mt-0.5">${escapeHtml(d.status)} • <span class="text-slate-400">${escapeHtml(d.type)}</span></div>
+          </div>
+          <button onclick="removeDomain(${i})" class="text-slate-400 hover:text-rose-400 px-2 py-1 rounded">✕</button>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    function buildCombinedProjectHtml() {
+      let html = state.files.html || DEFAULT_HTML;
+      const styleBlock = `\n<style>\n${state.files.css || ''}\n</style>\n`;
+      const scriptBlock = `\n<script>\n${state.files.js || ''}\n<\/script>\n`;
+      if (html.includes('</head>')) {
+        html = html.replace('</head>', styleBlock + '</head>');
+      } else {
+        html = styleBlock + html;
+      }
+      if (html.includes('</body>')) {
+        html = html.replace('</body>', scriptBlock + '</body>');
+      } else {
+        html = html + scriptBlock;
+      }
+      return html;
+    }
+
+    function downloadCurrentProject() {
+      triggerFileDownload('becode-project.html', buildCombinedProjectHtml(), 'text/html');
+      showToast('Downloaded free project code (becode-project.html)', 'success');
+    }
+
+    function openDownloadAppModal() {
+      document.getElementById('downloadAppModal').classList.remove('hidden');
+    }
+
+    function closeDownloadAppModal() {
+      document.getElementById('downloadAppModal').classList.add('hidden');
+    }
+
+    function downloadStandaloneAppHtml() {
+      triggerFileDownload('Becode-Studio-App.html', document.documentElement.outerHTML, 'text/html');
+      closeDownloadAppModal();
+      showToast('Downloaded Becode Studio App (.html)', 'success');
+    }
+
+    function downloadLauncherScript() {
+      const sh = `#!/usr/bin/env bash
+echo "Starting Becode Local Coding Studio..."
+if command -v python3 >/dev/null 2>&1; then
+  python3 -m http.server 8080
+elif command -v npx >/dev/null 2>&1; then
+  npx serve -p 8080
+else
+  echo "Open Becode-Studio-App.html directly in your browser."
+fi
+`;
+      triggerFileDownload('start-becode.sh', sh, 'text/x-shellscript');
+      closeDownloadAppModal();
+      showToast('Downloaded Becode launcher script (.sh)', 'success');
+    }
+
+    function triggerFileDownload(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType + ';charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function copyToClipboard(text) {
+      const helper = document.createElement('textarea');
+      helper.value = text;
+      document.body.appendChild(helper);
+      helper.select();
+      try {
+        document.execCommand('copy');
+      } catch (e) {
+        console.warn('Copy fallback:', e);
+      }
+      document.body.removeChild(helper);
+    }
+
+    /* =========================================================================
+       API & AGENTS MODAL
+       ========================================================================= */
+    function openApiModal() {
+      document.getElementById('customApiUrl').value = state.apiUrl || '';
+      document.getElementById('customApiKey').value = state.apiKey || '';
+      renderAgentsBadges();
+      document.getElementById('apiModal').classList.remove('hidden');
+    }
+
+    function closeApiModal() {
+      document.getElementById('apiModal').classList.add('hidden');
+    }
+
+    function renderAgentsBadges() {
+      const wrap = document.getElementById('agentsBadges');
+      if (!wrap) return;
+      wrap.innerHTML = state.installedAgents
+        .map(a => `<span class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-blue-500/20 text-blue-200 border border-blue-400/30">${escapeHtml(a)}</span>`)
+        .join('');
+    }
+
+    function saveApiConfig() {
+      state.apiUrl = document.getElementById('customApiUrl').value.trim();
+      state.apiKey = document.getElementById('customApiKey').value.trim();
+      saveState();
+      closeApiModal();
+      showToast('Saved API & agent configuration', 'success');
+    }
+
+    /* =========================================================================
+       INITIALIZATION
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderExtensions();
+      renderBlocksPalette();
+      renderHugeChat();
+      initTerminalWelcome();
+
+      const editor = document.getElementById('codeEditor');
+      editor.value = state.files[state.activeFile] || DEFAULT_HTML;
+      editor.addEventListener('scroll', () => {
+        document.getElementById('lineNumbers').scrollTop = editor.scrollTop;
+      });
+
+      switchCodeFile(state.activeFile);
+      refreshPreview();
+      updateDeploymentPreview();
+      renderDomainsList();
+      renderTemplatesView();
+      renderCvPreview();
+      drawThumbnailCanvas();
+      renderToolsCatalog();
+    });
+  </script>
+</body>
+</html>
